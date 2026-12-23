@@ -16,11 +16,13 @@ if [ ! -f .env ]; then
 fi
 set -a; . ./.env; set +a
 
+MYSQL_BIN=$(command -v mysql || echo /www/server/mysql/bin/mysql)
+
 echo "==> npm install"
 $NPM install --omit=dev --no-audit --no-fund
 
 echo "==> import schema"
-mysql -h127.0.0.1 -u"$DB_USER" -p"$DB_PASS" "$DB_NAME" < sql/schema.sql
+"$MYSQL_BIN" -h127.0.0.1 -u"$DB_USER" -p"$DB_PASS" "$DB_NAME" < sql/schema.sql
 
 echo "==> seed"
 set -a; . ./.env; set +a
