@@ -117,11 +117,11 @@ export function makeApiRouter(hub) {
   }));
 
   // ---- authenticated user middleware for the rest ----
-  const auth = wrapAsync(async (req, res, next) => {
+  const auth = (handler) => wrapAsync(async (req, res) => {
     const u = await userByToken(req.headers.authorization);
     if (!u) return fail(res, 401, 'unauthorized', '请先登录');
     req.user = u;
-    return next ? next() : null;
+    return handler(req, res);
   });
 
   r.get('/me', auth(async (req, res) => {
