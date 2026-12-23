@@ -1,0 +1,117 @@
+name: iOS Unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'client/**'
+      - '.github/workflows/ios.yml'
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      GODOT_VERSION: 4.4.1-stable
+      GODOT_VER_SHORT: 4.4.1.stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot downloads
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-dl
+          key: godot-macos-${{ env.GODOT_VERSION }}
+
+      - name: Download Godot and export templates
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot-dl
+          curl -fL --retry 3 --retry-delay 3 -o ~/godot-dl/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.universal.zip"
+          curl -fL --retry 3 --retry-delay 3 -o ~/godot-dl/templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          ls -lh ~/godot-dl
+
+      - name: Install Godot and iOS export template
+        run: |
+          mkdir -p ~/godot-bin
+          unzip -q -o ~/godot-dl/godot.zip -d ~/godot-bin
+          chmod +x ~/godot-bin/Godot.app/Contents/MacOS/Godot
+          echo "GODOT_BIN=$HOME/godot-bin/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+          TPL_DIR="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VER_SHORT}"
+          mkdir -p "$TPL_DIR"
+          rm -rf ~/godot-dl/tpl && mkdir -p ~/godot-dl/tpl
+          unzip -q -o ~/godot-dl/templates.tpz -d ~/godot-dl/tpl
+          cp -R ~/godot-dl/tpl/templates/. "$TPL_DIR/"
+          ls "$TPL_DIR" | head -20
+          test -f "$TPL_DIR/ios.zip"
+
+      - name: Import Godot project
+        run: |
+          set -o pipefail
+          "$GODOT_BIN" --headless --path client --import 2>&1 | tee import.log | tail -40
+
+      - name: Headless smoke run (mock mode)
+        continue-on-error: true
+        run: |
+          "$GODOT_BIN" --headless --path client --quit-after 5 2>&1 | tee smoke.log | tail -40 || true
+          if grep -iE "SCRIPT ERROR|Parse Error|Failed to load script" smoke.log; then
+            echo "::warning::GDScript runtime/parse errors detected in smoke run"
+          fi
+
+      - name: Export Xcode project
+        run: |
+          set -o pipefail
+          mkdir -p client/build/ios
+          "$GODOT_BIN" --headless --path client --export-release "iOS" "$PWD/client/build/ios/AiyzGame.xcodeproj" 2>&1 | tee export.log | tail -60
+          echo "--- exported files ---"
+          find client/build/ios -maxdepth 2 | head -40
+
+      - name: Build unsigned archive with xcodebuild
+        run: |
+          set -o pipefail
+          cd client/build/ios
+          PROJ=$(find . -maxdepth 2 -name '*.xcodeproj' | head -1)
+          WS=$(find . -maxdepth 2 -name '*.xcworkspace' | head -1)
+          echo "PROJ=$PROJ WS=$WS"
+          if [ -n "$WS" ]; then TARGET=(-workspace "$WS"); else TARGET=(-project "$PROJ"); fi
+          xcodebuild -list "${TARGET[@]}" | tee /tmp/xclist.txt
+          SCHEME=$(awk '/Schemes:/{flag=1;next}/^$/{flag=0}flag' /tmp/xclist.txt | tr -d ' ' | head -1)
+          echo "SCHEME=$SCHEME"
+          xcodebuild "${TARGET[@]}" -scheme "$SCHEME" -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/../../build/AiyzGame.xcarchive" archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tail -80
+
+      - name: Package unsigned IPA
+        run: |
+          APP=$(find client/build/AiyzGame.xcarchive/Products/Applications -maxdepth 1 -name '*.app' | head -1)
+          echo "APP=$APP"
+          test -d "$APP"
+          mkdir -p client/build/Payload
+          rm -rf client/build/Payload/*
+          cp -R "$APP" client/build/Payload/
+          (cd client/build && zip -qry AiyzGame-unsigned.ipa Payload)
+          ls -lh client/build/AiyzGame-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AiyzGame-unsigned-ipa
+          path: client/build/AiyzGame-unsigned.ipa
+          retention-days: 30
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            import.log
+            smoke.log
+            export.log
+          retention-days: 7
+          if-no-files-found: ignore
