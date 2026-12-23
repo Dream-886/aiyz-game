@@ -6,8 +6,9 @@ const UI := preload("res://scripts/ui.gd")
 const MODES := [
 	{"id": "snake", "name": "贪吃蛇", "desc": "20×20 棋盘，抢发光食物，活得最久分数最高的人获胜。", "players": "2-4 人", "available": true, "accent": Color(0.263, 0.902, 0.702)},
 	{"id": "hide", "name": "躲猫猫", "desc": "变身道具躲藏，追捕者限时找人。", "players": "4-8 人", "available": false, "accent": Color(0.416, 0.659, 1.0)},
-	{"id": "shooter", "name": "枪战", "desc": "3D 场景中的快速对战，先拿够击杀数获胜。", "players": "4-8 人", "available": false, "accent": Color(1.0, 0.624, 0.353)},
+	{"id": "gun", "name": "枪战", "desc": "3D 场景中的快速对战，先拿够击杀数获胜。", "players": "4-8 人", "available": false, "accent": Color(1.0, 0.624, 0.353)},
 	{"id": "parkour", "name": "酷跑", "desc": "障碍竞速，第一个冲过终点的人赢。", "players": "2-6 人", "available": false, "accent": Color(0.969, 0.561, 0.702)},
+	{"id": "stage", "name": "闯关", "desc": "合作闯过机关关卡，全员到达终点通关。", "players": "2-4 人", "available": false, "accent": Color(0.6, 0.85, 0.35)},
 	{"id": "maze", "name": "迷宫解密", "desc": "协作找线索，解开迷宫机关逃出去。", "players": "2-4 人", "available": false, "accent": Color(0.694, 0.549, 1.0)}
 ]
 
@@ -48,15 +49,13 @@ func on_mounted() -> void:
 
 
 func _mode_available(id: String) -> bool:
-	if id == "snake":
-		var conf: Dictionary = app.config
-		var modes = conf.get("modes", [])
-		if modes is Array:
-			for item in modes:
-				if item is Dictionary and str(item.get("id", "")) == "snake":
-					return bool(item.get("enabled", true))
-		return true
-	return false
+	var conf: Dictionary = app.config
+	var modes = conf.get("modes", [])
+	if modes is Array:
+		for item in modes:
+			if item is Dictionary and str(item.get("id", "")) == id:
+				return bool(item.get("enabled", false))
+	return id == "snake"
 
 
 func _mode_card(m: Dictionary) -> Button:

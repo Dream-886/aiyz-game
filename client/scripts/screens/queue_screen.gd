@@ -83,14 +83,12 @@ func _start() -> void:
 		_join()
 	else:
 		_status.text = "正在连接服务器…"
-		# 5 秒内连不上就提示
-		await _wait_timeout()
+		# 6 秒内连不上就提示
+		var timer := get_tree().create_timer(6.0)
+		timer.timeout.connect(_on_connect_timeout)
 
 
-func _wait_timeout() -> void:
-	await get_tree().create_timer(6.0).timeout
-	if not is_instance_valid(self):
-		return
+func _on_connect_timeout() -> void:
 	if not _connected and not _leaving:
 		_status.text = "连接服务器超时，请检查网络后重试"
 		_cancel.text = "返回模式选择"
@@ -136,6 +134,8 @@ func _on_ws_state(state: String) -> void:
 	elif state == "closed" or state == "error":
 		if not _joined:
 			_status.text = "无法连接服务器，请点下方按钮返回重试"
+		else:
+			_status.text = "连接已断开，请返回重试"
 		_cancel.text = "返回模式选择"
 
 
@@ -157,7 +157,13 @@ func _on_ws_message(msg: Dictionary) -> void:
 		app.toast("匹配成功，正在进入游戏…")
 		app.go("game")
 	elif t == "error":
-		app.toast(str(msg.get("message", "匹配失败")))
+		var code: String = str(msg.get("code", ""))
+		var message: String = str(msg.get("message", "匹配失败"))
+		app.toast(message)
+		if code == "in_room":
+			_leaving = true
+			app.net.ws_close()
+			app.go("lobby")
 
 
 func _on_cancel() -> void:

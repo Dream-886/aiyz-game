@@ -331,8 +331,8 @@ func _start_playing() -> void:
 	_emit_snapshot()
 
 
-func _dir_from_name(name: String) -> Vector2i:
-	match name:
+func _dir_from_name(dir_name: String) -> Vector2i:
+	match dir_name:
 		"up":
 			return Vector2i(0, -1)
 		"down":
@@ -456,6 +456,7 @@ func _finish_match() -> void:
 	if _phase == "ended":
 		return
 	_phase = "ended"
+	var my_award: int = 0
 	var sorted: Array = []
 	for s in _snakes:
 		sorted.append(s)
@@ -472,6 +473,7 @@ func _finish_match() -> void:
 		elif rank == 3:
 			coins = 15
 		if int(s["uid"]) == int(user["id"]):
+			my_award = coins
 			user["coins"] = int(user["coins"]) + coins
 			user["matches"] = int(user["matches"]) + 1
 			if rank == 1:
@@ -480,6 +482,7 @@ func _finish_match() -> void:
 		rankings.append({
 			"userId": int(s["uid"]),
 			"nickname": str(s["nickname"]),
+			"avatar": "avatar_5" if int(s["uid"]) == BOT_UID else str(user["avatar"]),
 			"rank": rank,
 			"score": int(s["score"]),
 			"coins": coins
@@ -488,4 +491,5 @@ func _finish_match() -> void:
 	for ev in _events:
 		if int(ev["id"]) == 2 and not bool(ev["claimed"]):
 			ev["progress"] = mini(int(ev["progress"]) + 1, int(ev["target"]))
-	ws_message.emit({"t": "result", "rankings": rankings, "coins": int(user["coins"])})
+	# 与服务端一致：result.coins 是本局获得的金币，不是余额
+	ws_message.emit({"t": "result", "rankings": rankings, "coins": my_award})

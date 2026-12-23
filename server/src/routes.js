@@ -26,8 +26,21 @@ function wrap(fn) {
   });
 }
 
+const API_ERRORS = {
+  insufficient_coins: [400, '金币不足'],
+  already_owned: [409, '已经拥有该物品'],
+  already_checked: [409, '今天已经签到过了'],
+  not_completed: [400, '还没达到领取条件'],
+  already_claimed: [409, '奖励已经领取过了'],
+  not_found: [404, '内容不存在'],
+  username_taken: [409, '用户名已被注册'],
+};
+
 const wrapAsync = (fn) => (req, res) => Promise.resolve(fn(req, res)).catch((e) => {
-  if (e.code === 'insufficient_coins') return fail(res, 400, 'insufficient_coins', '金币不足');
+  if (e.code && API_ERRORS[e.code]) {
+    const [status, message] = API_ERRORS[e.code];
+    return fail(res, status, e.code, message);
+  }
   console.error('[api]', req.method, req.path, e);
   return fail(res, 500, 'server_error', '服务器开小差了，稍后再试');
 });

@@ -33,6 +33,8 @@ var _countdown_left: float = 0.0
 var _countdown_shown: int = 0
 var _ready_sent: bool = false
 var _finished: bool = false
+var _reconnect_attempts: int = 0
+var _reconnecting: bool = false
 var _length_label: Label = null
 var _status_label: Label = null
 var _countdown_label: Label = null
@@ -618,7 +620,7 @@ func _on_ws_message(msg: Dictionary) -> void:
 	elif t == "result":
 		_on_result(msg)
 	elif t == "error":
-		app.toast(str(msg.get("message", "对局出错")))
+		_on_room_error(msg)
 
 
 func _on_room_state(msg: Dictionary) -> void:
@@ -628,7 +630,8 @@ func _on_room_state(msg: Dictionary) -> void:
 		_countdown_label.visible = false
 		_set_status("等待其他玩家准备…")
 	elif phase == "countdown":
-		_countdown_left = float(int(msg.get("countdown", 3)))
+		var cd = msg.get("countdown", 3)
+		_countdown_left = float(int(cd)) if cd != null else 3.0
 		_countdown_shown = int(ceil(_countdown_left))
 		_countdown_label.text = str(_countdown_shown)
 		_countdown_label.visible = true
@@ -649,17 +652,56 @@ func _on_result(msg: Dictionary) -> void:
 		return
 	_finished = true
 	app.last_result = msg.duplicate(true)
-	var coins: int = int(msg.get("coins", app.user.get("coins", 0)))
-	app.user["coins"] = coins
-	app.apply_user(app.user)
+	# 注意：服务端 result.coins 是「本局获得的金币」，不是余额；余额由结算页调 /me 刷新
+	app.net.ws_close()
 	app.go("result")
+
+
+func _on_room_error(msg: Dictionary) -> void:
+	var code: String = str(msg.get("code", ""))
+	var message: String = str(msg.get("message", "对局出错"))
+	if code == "room_cancelled" or code == "room_closed" or code == "kicked" or code == "removed" or code == "banned":
+		_finished = true
+		app.toast(message)
+		app.net.ws_close()
+		app.go("mode" if code == "room_cancelled" else "lobby")
+	else:
+		app.toast(message)
 
 
 func _on_ws_state(state: String) -> void:
 	if _finished:
 		return
+	if state == "open":
+		_reconnect_attempts = 0
+		if _phase == "waiting" and _ready_sent and app.net.is_ws_open():
+			app.net.ws_send({"t": "room.ready"})
+		return
 	if state == "closed" or state == "error":
-		_set_status("连接已断开，请点右上角「退出」返回大厅")
+		if bool(app.net.DEV_MOCK):
+			_set_status("连接已断开，请点右上角「退出」返回大厅")
+			return
+		_try_reconnect()
+
+
+func _try_reconnect() -> void:
+	if _finished or _reconnecting:
+		return
+	if _reconnect_attempts >= 3:
+		_set_status("重连失败，请点右上角「退出」返回大厅")
+		return
+	_reconnect_attempts += 1
+	_reconnecting = true
+	_set_status("连接断开，正在重连（" + str(_reconnect_attempts) + "/3）…")
+	var timer := get_tree().create_timer(2.0)
+	timer.timeout.connect(_do_reconnect)
+
+
+func _do_reconnect() -> void:
+	_reconnecting = false
+	if _finished:
+		return
+	app.net.ws_connect()
 
 
 func _on_exit() -> void:

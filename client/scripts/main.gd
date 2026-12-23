@@ -30,15 +30,95 @@ var ui_layer: Control = null
 var fx_layer: Control = null
 var bg: TextureRect = null
 var _toast_seq: int = 0
+var _smoke: bool = false
 
 
 func _ready() -> void:
+	_smoke = OS.get_environment("GAME_SMOKE") == "1" or OS.get_cmdline_user_args().has("--smoke")
 	net = NetScript.new()
 	net.name = "Net"
 	add_child(net)
 	_build_backdrop()
 	_load_session()
 	go("boot")
+	if _smoke:
+		call_deferred("_run_smoke")
+
+
+# ============================================================
+# 无头自检：GAME_SMOKE=1 或命令行 `-- --smoke`
+# 仅在 DEV_MOCK 下运行，走一遍 启动→登录→各页面→匹配→对局→结算→回大厅
+# ============================================================
+
+func _run_smoke() -> void:
+	if not bool(net.DEV_MOCK):
+		print("[smoke] 只支持 DEV_MOCK 模式")
+		get_tree().quit(1)
+		return
+	print("[smoke] start")
+	await _smoke_wait(1.2)
+	if current_screen == null:
+		print("[smoke] FAIL: boot screen missing")
+		get_tree().quit(1)
+		return
+	var res: Dictionary = await net.login("smoke_user", "123456")
+	if not res.get("ok", false):
+		print("[smoke] FAIL login: ", res)
+		get_tree().quit(1)
+		return
+	var d = res.get("data", {})
+	if not (d is Dictionary):
+		print("[smoke] FAIL login data")
+		get_tree().quit(1)
+		return
+	var dd: Dictionary = d
+	set_session(str(dd.get("token", "")), dd.get("user", {}))
+	print("[smoke] logged in, user=", user.get("nickname", ""))
+	go("lobby")
+	await _smoke_wait(0.7)
+	go("profile")
+	await _smoke_wait(0.7)
+	go("checkin")
+	await _smoke_wait(0.7)
+	go("shop")
+	await _smoke_wait(0.7)
+	go("events")
+	await _smoke_wait(0.7)
+	go("mode")
+	await _smoke_wait(0.5)
+	pending_mode = "snake"
+	pending_match = {}
+	last_result = {}
+	print("[smoke] queue")
+	go("queue")
+	# mock：排队 0.9s → matched → 进游戏 → room.ready → 倒计时 3s → 对局（蛇直走撞墙死亡）→ result
+	var waited: float = 0.0
+	while last_result.is_empty() and waited < 25.0:
+		await _smoke_wait(0.5)
+		waited += 0.5
+	if last_result.is_empty():
+		print("[smoke] FAIL: result not received (screen=", _smoke_screen(), ")")
+		get_tree().quit(1)
+		return
+	print("[smoke] got result, rankings=", last_result.get("rankings", []).size())
+	await _smoke_wait(1.0)
+	go("lobby")
+	await _smoke_wait(0.8)
+	print("[smoke] OK coins=", int(user.get("coins", 0)), " screen=", _smoke_screen())
+	get_tree().quit(0)
+
+
+func _smoke_screen() -> String:
+	if current_screen == null:
+		return "none"
+	var sc = current_screen.get_script()
+	if sc != null and sc.resource_path != "":
+		return str(sc.resource_path).get_file()
+	return "unknown"
+
+
+func _smoke_wait(sec: float) -> void:
+	await get_tree().create_timer(sec).timeout
 
 
 func _build_backdrop() -> void:

@@ -5,6 +5,7 @@ const UI := preload("res://scripts/ui.gd")
 const AvatarView := preload("res://scripts/avatar_view.gd")
 
 var app = null
+var _balance_box: Dictionary = {}
 
 
 func _ready() -> void:
@@ -26,8 +27,9 @@ func _ready() -> void:
 			mine = r
 	var my_rank: int = int(mine.get("rank", 0))
 	var my_score: int = int(mine.get("score", 0))
-	var my_coins: int = int(mine.get("coins", 0))
-	var total_coins: int = int(res.get("coins", app.user.get("coins", 0)))
+	# 服务端 result.coins 是本局获得金币；排名里也有每人 coins，优先取自己的排名条目
+	var my_coins: int = int(mine.get("coins", res.get("coins", 0)))
+	var total_coins: int = int(app.user.get("coins", 0))
 
 	var header := UI.hbox(10)
 	root.add_child(header)
@@ -52,9 +54,9 @@ func _ready() -> void:
 	hero_col.add_child(rank_lbl)
 	var stats := UI.hbox(14)
 	hero_col.add_child(stats)
-	stats.add_child(_stat_box("得分", str(my_score), UI.TEXT))
-	stats.add_child(_stat_box("本局金币", "+" + str(my_coins), UI.GOLD))
-	stats.add_child(_stat_box("金币余额", UI.format_number(total_coins), UI.ACCENT))
+	stats.add_child(_stat_box("得分", str(my_score), UI.TEXT, "score"))
+	stats.add_child(_stat_box("本局金币", "+" + str(my_coins), UI.GOLD, "reward"))
+	stats.add_child(_stat_box("金币余额", UI.format_number(total_coins), UI.ACCENT, "balance"))
 
 	# ---- 排名列表 ----
 	var list_title := UI.hbox(8)
@@ -82,10 +84,21 @@ func _ready() -> void:
 
 
 func on_mounted() -> void:
-	pass
+	_refresh_me()
 
 
-func _stat_box(title: String, value: String, color: Color) -> PanelContainer:
+func _refresh_me() -> void:
+	var me: Dictionary = await app.net.fetch_me()
+	if not is_instance_valid(self):
+		return
+	if me.get("ok", false) and me.get("data", {}) is Dictionary:
+		app.apply_user(me.get("data", {}))
+		var val = _balance_box.get("balance")
+		if val != null and is_instance_valid(val):
+			val.text = UI.format_number(int(app.user.get("coins", 0)))
+
+
+func _stat_box(title: String, value: String, color: Color, key: String = "") -> PanelContainer:
 	var p := UI.panel(Color(1, 1, 1, 0.04), 16, Color(1, 1, 1, 0.06), 12)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var v := UI.vbox(2)
@@ -96,10 +109,14 @@ func _stat_box(title: String, value: String, color: Color) -> PanelContainer:
 	var val := UI.label(value, 26, color, true)
 	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(val)
+	if key != "":
+		_balance_box[key] = val
 	return p
 
 
-func _avatar_for(uid: int) -> String:
+func _avatar_for(uid: int, fallback: String = "") -> String:
+	if fallback != "":
+		return fallback
 	if uid == int(app.user.get("id", 0)):
 		return str(app.user.get("avatar", "avatar_1"))
 	var players = app.pending_match.get("players", [])
@@ -123,7 +140,7 @@ func _rank_row(r: Dictionary, my_uid: int) -> PanelContainer:
 	row.add_child(rank_l)
 	var av := AvatarView.new()
 	row.add_child(av)
-	av.setup(_avatar_for(uid), str(r.get("nickname", "玩家")), 40.0, false)
+	av.setup(_avatar_for(uid, str(r.get("avatar", ""))), str(r.get("nickname", "玩家")), 40.0, false)
 	var name_col := UI.vbox(1)
 	name_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_col)

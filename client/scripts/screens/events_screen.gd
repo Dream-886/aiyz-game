@@ -74,6 +74,19 @@ func _render() -> void:
 			_list.add_child(_event_card(ev))
 
 
+func _rule_text(rule: String) -> String:
+	match rule:
+		"play_matches":
+			return "完成对局"
+		"wins":
+			return "获得胜利"
+		"checkin":
+			return "每日签到"
+		"login":
+			return "登录游戏"
+	return rule
+
+
 func _event_card(ev: Dictionary) -> PanelContainer:
 	var eid: int = int(ev.get("id", 0))
 	var progress: int = int(ev.get("progress", 0))
@@ -101,7 +114,7 @@ func _event_card(ev: Dictionary) -> PanelContainer:
 	var desc: String = str(ev.get("desc", ""))
 	if desc != "":
 		v.add_child(UI.label(desc, 15, UI.MUTED))
-	var rule: String = str(ev.get("rule", ""))
+	var rule: String = _rule_text(str(ev.get("rule", "")))
 	if rule != "":
 		v.add_child(UI.label("任务：" + rule, 15, UI.TEXT))
 

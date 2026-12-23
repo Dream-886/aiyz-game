@@ -8,8 +8,28 @@ on:
       - '.github/workflows/ios.yml'
 
 jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Godot Linux
+        run: |
+          mkdir -p godot-bin
+          curl -fL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip"
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.4.1-stable_linux.x86_64
+          echo "GODOT_BIN=$PWD/godot-bin/Godot_v4.4.1-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Import and headless smoke test
+        run: |
+          set -o pipefail
+          "$GODOT_BIN" --headless --path client --import 2>&1 | tee import.log | tail -30
+          GAME_SMOKE=1 "$GODOT_BIN" --headless --path client --quit-after 1500 2>&1 | tee smoke.log | tail -60
+          grep -q "\[smoke\] OK" smoke.log && echo "smoke passed"
+
   build:
-    runs-on: macos-15
+    needs: smoke
+    runs-on: macos-14
     timeout-minutes: 60
     env:
       GODOT_VERSION: 4.4.1-stable
@@ -54,12 +74,10 @@ jobs:
           "$GODOT_BIN" --headless --path client --import 2>&1 | tee import.log | tail -40
 
       - name: Headless smoke run (mock mode)
-        continue-on-error: true
         run: |
-          "$GODOT_BIN" --headless --path client --quit-after 5 2>&1 | tee smoke.log | tail -40 || true
-          if grep -iE "SCRIPT ERROR|Parse Error|Failed to load script" smoke.log; then
-            echo "::warning::GDScript runtime/parse errors detected in smoke run"
-          fi
+          set -o pipefail
+          GAME_SMOKE=1 "$GODOT_BIN" --headless --path client --quit-after 1500 2>&1 | tee smoke.log | tail -60
+          grep -q "\[smoke\] OK" smoke.log && echo "smoke passed"
 
       - name: Export Xcode project
         run: |
