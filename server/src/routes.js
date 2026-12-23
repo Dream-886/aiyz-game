@@ -14,6 +14,11 @@ function bjDate(offsetDays = 0) {
   return d.toISOString().slice(0, 10);
 }
 
+function toDateStr(v) {
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  return String(v).slice(0, 10);
+}
+
 function fail(res, status, error, message) {
   return res.status(status).json({ ok: false, error, message });
 }
@@ -172,7 +177,7 @@ export function makeApiRouter(hub) {
     const yesterday = bjDate(-1);
     const rows = await q('SELECT date, streak FROM checkins WHERE user_id = ? ORDER BY date DESC LIMIT 1', [req.user.id]);
     const last = rows[0];
-    const lastDate = last ? String(last.date).slice(0, 10) : null;
+    const lastDate = last ? toDateStr(last.date) : null;
     let canCheckin = true;
     let streak = 0;
     let todayIndex;
@@ -201,7 +206,7 @@ export function makeApiRouter(hub) {
     const result = await tx(async (conn) => {
       const [lastRows] = await conn.query('SELECT date, streak FROM checkins WHERE user_id = ? ORDER BY date DESC LIMIT 1', [req.user.id]);
       const last = lastRows[0];
-      const lastDate = last ? String(last.date).slice(0, 10) : null;
+      const lastDate = last ? toDateStr(last.date) : null;
       if (lastDate === today) {
         const e = new Error('already_checked');
         e.code = 'already_checked';
