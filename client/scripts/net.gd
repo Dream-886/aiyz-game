@@ -1,12 +1,12 @@
 extends Node
 ## 网络层：按 docs/contract.md 接 REST + WebSocket。
-## DEV_MOCK = true 时全部走本地假后端（mock_backend.gd），
-## 服务端上线后改成 false 即可切真接口，其余代码不用动。
+## 默认连真服务器（https://game.aiyz.cloud）；设置环境变量 GAME_MOCK=1 或
+## GAME_SMOKE=1 时走本地假后端（mock_backend.gd），用于本地开发和 CI 自检。
 
 signal ws_message(msg: Dictionary)
 signal ws_state_changed(state: String)
 
-const DEV_MOCK := true
+var DEV_MOCK: bool = OS.get_environment("GAME_MOCK") == "1" or OS.get_environment("GAME_SMOKE") == "1"
 const API_BASE := "https://game.aiyz.cloud/game-api"
 const WS_BASE := "wss://game.aiyz.cloud/game-ws"
 const HTTP_TIMEOUT := 15.0

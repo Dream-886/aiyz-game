@@ -33,14 +33,7 @@ client/
 
 ## 切真接口
 
-现在默认 `DEV_MOCK = true`，全部走本地假后端（卡面上已标注「本地测试 · 示例数据」）。
-服务端上线后，把 `scripts/net.gd` 第 9 行改成：
-
-```gdscript
-const DEV_MOCK := false
-```
-
-其它代码不用动。地址写死为 `docs/contract.md` 里的：
+默认连真服务器；`GAME_MOCK=1` 或 `GAME_SMOKE=1` 环境变量下走本地假后端（卡面上会标注「本地测试 · 示例数据」）。地址为 `docs/contract.md` 里的：
 - REST：`https://game.aiyz.cloud/game-api`
 - WS：`wss://game.aiyz.cloud/game-ws?token=<token>`
 
