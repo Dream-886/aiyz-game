@@ -1,0 +1,82 @@
+workflows:
+  ios-unsigned:
+    name: iOS Unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      vars:
+        GODOT_VERSION: "4.4.1-stable"
+        GODOT_VER_SHORT: "4.4.1.stable"
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+    scripts:
+      - name: Install Godot and iOS export template
+        script: |
+          set -e
+          mkdir -p "$HOME/godot-dl" "$HOME/godot-bin"
+          curl -fL --retry 3 --retry-delay 3 -o "$HOME/godot-dl/godot.zip" \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.universal.zip"
+          curl -fL --retry 3 --retry-delay 3 -o "$HOME/godot-dl/templates.tpz" \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q -o "$HOME/godot-dl/godot.zip" -d "$HOME/godot-bin"
+          chmod +x "$HOME/godot-bin/Godot.app/Contents/MacOS/Godot"
+          TPL_DIR="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VER_SHORT}"
+          mkdir -p "$TPL_DIR"
+          rm -rf "$HOME/godot-dl/tpl" && mkdir -p "$HOME/godot-dl/tpl"
+          unzip -q -o "$HOME/godot-dl/templates.tpz" -d "$HOME/godot-dl/tpl"
+          cp -R "$HOME/godot-dl/tpl/templates/." "$TPL_DIR/"
+          test -f "$TPL_DIR/ios.zip"
+          echo "Godot installed at $HOME/godot-bin/Godot.app/Contents/MacOS/Godot"
+
+      - name: Import project and headless smoke test
+        script: |
+          set -e
+          GODOT="$HOME/godot-bin/Godot.app/Contents/MacOS/Godot"
+          "$GODOT" --headless --path client --import
+          GAME_SMOKE=1 "$GODOT" --headless --path client 2>&1 | tee smoke.log
+          grep -q "\[smoke\] OK" smoke.log
+          echo "smoke passed"
+
+      - name: Export Xcode project
+        script: |
+          set -e
+          GODOT="$HOME/godot-bin/Godot.app/Contents/MacOS/Godot"
+          mkdir -p client/build/ios
+          "$GODOT" --headless --path client --export-release "iOS" "$CM_BUILD_DIR/client/build/ios/AiyzGame.xcodeproj"
+          find client/build/ios -maxdepth 2 | head -40
+
+      - name: Build unsigned archive
+        script: |
+          set -e
+          cd client/build/ios
+          PROJ=$(find . -maxdepth 2 -name '*.xcodeproj' | head -1)
+          WS=$(find . -maxdepth 2 -name '*.xcworkspace' | head -1)
+          echo "PROJ=$PROJ WS=$WS"
+          if [ -n "$WS" ]; then TARGET=(-workspace "$WS"); else TARGET=(-project "$PROJ"); fi
+          xcodebuild -list "${TARGET[@]}" | tee /tmp/xclist.txt
+          SCHEME=$(awk '/Schemes:/{flag=1;next}/^$/{flag=0}flag' /tmp/xclist.txt | tr -d ' ' | head -1)
+          echo "SCHEME=$SCHEME"
+          xcodebuild "${TARGET[@]}" -scheme "$SCHEME" -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$CM_BUILD_DIR/client/build/AiyzGame.xcarchive" archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
+
+      - name: Package unsigned IPA
+        script: |
+          set -e
+          APP=$(find client/build/AiyzGame.xcarchive/Products/Applications -maxdepth 1 -name '*.app' | head -1)
+          echo "APP=$APP"
+          test -d "$APP"
+          mkdir -p client/build/Payload
+          rm -rf client/build/Payload/*
+          cp -R "$APP" client/build/Payload/
+          cd client/build && zip -qry AiyzGame-unsigned.ipa Payload
+          ls -lh AiyzGame-unsigned.ipa
+
+    artifacts:
+      - client/build/*.ipa
+      - smoke.log
