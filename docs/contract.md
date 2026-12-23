@@ -69,11 +69,11 @@
 - `{"t":"queue.left"}`
 - `{"t":"matched","roomId":"r-xxxx","mode":"snake","seed":12345,"players":[{"id":1,"nickname":"Dream","avatar":"avatar_1"}]}`
 - `{"t":"room.state","phase":"waiting|countdown|playing|ended","countdown":3,"players":[{"id":1,"nickname":"Dream","avatar":"avatar_1","ready":true}]}`
-- `{"t":"snapshot","tick":42,"state":{"grid":{"w":20,"h":20},"foods":[[3,4]],"snakes":[{"uid":1,"alive":true,"body":[[5,5],[4,5],[3,5]]}]}}` 每秒 10 次
+- `{"t":"snapshot","tick":42,"state":{"grid":{"w":20,"h":20},"foods":[[3,4]],"snakes":[{"uid":1,"alive":true,"body":[[5,5],[4,5],[3,5]]}]}}` 每秒 5 次（每步 200ms 广播一次）
 - `{"t":"result","rankings":[{"userId":1,"nickname":"Dream","rank":1,"score":5,"coins":40}],"coins":140}`
 - `{"t":"error","code":"...","message":"..."}`
 
 ### 贪吃蛇规则（服务端权威）
 - 20×20 网格；每 200ms 走一步；吃食物 +1 长度 +1 分；撞墙、撞自己、撞别人蛇身死亡；最后存活或 3 分钟到时按分数排名。
 - 2-4 人一房；匹配满 2 人即开局（第一版），最多等 10 秒。
-- 奖励：参与 10 金币，第 1 名 40，第 2 名 25，第 3 名 15（写金币流水）。
+- 奖励：按名次发放（不叠加）：第 1 名 40 金币，第 2 名 25，第 3 名 15，第 4 名 10，写金币流水；每局 +10 经验。
