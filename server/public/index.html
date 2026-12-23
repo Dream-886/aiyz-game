@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>游戏管理后台</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#272c37; --text:#e8eaf0; --muted:#8b93a6; --accent:#ff7a45; --green:#3ddc84; --red:#ff5c5c; --radius:12px; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); }
+  a { color:var(--accent); }
+  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:7px 14px; font-size:13px; cursor:pointer; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--text); }
+  button.danger { background:var(--red); }
+  button.small { padding:4px 10px; font-size:12px; }
+  input, select, textarea { background:#0c0e12; border:1px solid var(--line); color:var(--text); border-radius:8px; padding:7px 10px; font-size:13px; }
+  textarea { width:100%; min-height:64px; }
+  .login-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; }
+  .login-box { width:320px; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:28px; display:flex; flex-direction:column; gap:12px; }
+  .login-box h1 { font-size:20px; margin:0 0 6px; }
+  .layout { display:flex; min-height:100vh; }
+  .side { width:190px; border-right:1px solid var(--line); padding:20px 12px; display:flex; flex-direction:column; gap:4px; flex-shrink:0; }
+  .brand { font-size:17px; font-weight:700; padding:0 10px 14px; letter-spacing:.5px; }
+  .nav { padding:9px 12px; border-radius:8px; color:var(--muted); cursor:pointer; font-size:13px; }
+  .nav.active, .nav:hover { background:#1e222b; color:var(--text); }
+  .main { flex:1; padding:24px 28px; min-width:0; }
+  .main h2 { font-size:19px; margin:0 0 16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin-bottom:16px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:16px; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; }
+  .stat .n { font-size:24px; font-weight:700; letter-spacing:-.02em; }
+  .stat .l { color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; white-space:nowrap; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .muted { color:var(--muted); }
+  .tag { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; border:1px solid var(--line); }
+  .tag.ok { color:var(--green); border-color:#1f5a3c; }
+  .tag.bad { color:var(--red); border-color:#5a1f1f; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .toast { position:fixed; right:20px; bottom:20px; background:#222834; border:1px solid var(--line); padding:10px 16px; border-radius:10px; display:none; z-index:9; }
+  .toast.err { border-color:#7a2b2b; color:#ffb3b3; }
+  .hidden { display:none !important; }
+  .menu { display:flex; flex-direction:column; gap:4px; }
+  .menu a { display:block; padding:6px 8px; border-radius:6px; color:var(--muted); cursor:pointer; }
+  .menu a:hover, .menu a.on { background:#232833; color:var(--text); }
+  @media (max-width:760px) { .layout { flex-direction:column; } .side { width:auto; border-right:0; border-bottom:1px solid var(--line); padding:10px; } .side .menu { flex-direction:row; flex-wrap:wrap; } .brand { padding:0 4px 8px; } .main { padding:14px; } .hide-m { display:none; } }
+</style>
+</head>
+<body>
+
+<div id="login" class="login-wrap">
+  <form class="login-box" id="loginForm">
+    <h1>游戏管理后台</h1>
+    <p class="muted" style="margin:0 0 4px">用管理员账号登录</p>
+    <input id="luser" placeholder="管理员账号" autocomplete="username">
+    <input id="lpass" type="password" placeholder="密码" autocomplete="current-password">
+    <button type="submit">登录</button>
+    <div id="lerr" class="muted" style="color:#ff8f8f;font-size:12px;min-height:18px"></div>
+  </form>
+</div>
+
+<div id="app" class="layout hidden">
+  <aside class="side">
+    <div class="brand">游戏管理后台</div>
+    <div class="menu" id="menu">
+      <a data-panel="overview">概览</a>
+      <a data-panel="users">用户管理</a>
+      <a data-panel="shop">商城</a>
+      <a data-panel="events">活动</a>
+      <a data-panel="announcements">公告</a>
+      <a data-panel="matches">对局记录</a>
+      <a data-panel="config">系统配置</a>
+      <a data-panel="audit">操作日志</a>
+    </div>
+    <div style="margin-top:auto;padding:10px">
+      <button class="ghost small" id="logoutBtn">退出登录</button>
+    </div>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const API = '/admin-api/admin';
+const state = { token: localStorage.getItem('game_admin_token') || '', panel: 'overview', selectedUser: null };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(msg, err) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (err ? ' err' : ''); t.style.display = 'block';
+  clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 2200);
+}
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, {
+    method: opts.method || 'GET',
+    headers: { 'Content-Type': 'application/json', ...(state.token ? { Authorization: 'Bearer ' + state.token } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  let j = null;
+  try { j = await res.json(); } catch (e) { /* ignore */ }
+  if (!j || !j.ok) {
+    if (res.status === 401 && path !== '/login') { logout(); }
+    throw new Error((j && j.message) || ('请求失败 ' + res.status));
+  }
+  return j.data;
+}
+function logout() { state.token = ''; localStorage.removeItem('game_admin_token'); $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
+async function run(fn) { try { await fn(); } catch (e) { toast(e.message || '操作失败', true); } }
+
+$('#loginForm').onsubmit = async (e) => {
+  e.preventDefault();
+  $('#lerr').textContent = '';
+  try {
+    const d = await api('/login', { method: 'POST', body: { username: $('#luser').value.trim(), password: $('#lpass').value } });
+    state.token = d.token; localStorage.setItem('game_admin_token', d.token);
+    showApp();
+  } catch (err) { $('#lerr').textContent = err.message; }
+};
+$('#logoutBtn').onclick = logout;
+document.querySelectorAll('#menu a').forEach((a) => a.onclick = () => { state.panel = a.dataset.panel; render(); });
+function showApp() {
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  document.querySelectorAll('#menu a').forEach((a) => a.classList.toggle('on', a.dataset.panel === state.panel));
+  render();
+}
+async function render() {
+  document.querySelectorAll('#menu a').forEach((a) => a.classList.toggle('on', a.dataset.panel === state.panel));
+  const main = $('#main');
+  main.innerHTML = '<p class="muted">加载中…</p>';
+  try {
+    if (state.panel === 'overview') await renderOverview(main);
+    else if (state.panel === 'users') await renderUsers(main);
+    else if (state.panel === 'shop') await renderShop(main);
+    else if (state.panel === 'events') await renderEvents(main);
+    else if (state.panel === 'announcements') await renderAnnouncements(main);
+    else if (state.panel === 'matches') await renderMatches(main);
+    else if (state.panel === 'config') await renderConfig(main);
+    else if (state.panel === 'audit') await renderAudit(main);
+  } catch (e) { main.innerHTML = '<p style="color:#ff8f8f">加载失败：' + esc(e.message) + '</p>'; }
+}
+
+// ---------- 概览 ----------
+async function renderOverview(main) {
+  const d = await api('/overview');
+  main.innerHTML = `
+    <h2>概览</h2>
+    <div class="stats">
+      <div class="stat"><div class="n">${d.users}</div><div class="l">注册用户</div></div>
+      <div class="stat"><div class="n">${d.newUsersToday}</div><div class="l">今日新注册</div></div>
+      <div class="stat"><div class="n">${d.online}</div><div class="l">当前在线</div></div>
+      <div class="stat"><div class="n">${d.matchesToday}</div><div class="l">今日对局</div></div>
+      <div class="stat"><div class="n">${d.coinsTotal}</div><div class="l">全站金币总量</div></div>
+      <div class="stat"><div class="n">${d.coinsIssuedToday}</div><div class="l">今日发放金币</div></div>
+    </div>
+    <div class="card"><h3 style="margin-top:0">在线房间</h3>
+      <table><thead><tr><th>房间</th><th>模式</th><th>状态</th><th>玩家</th><th>操作</th></tr></thead><tbody>
+      ${d.rooms.length ? d.rooms.map((r) => `<tr><td>${esc(r.id)}</td><td>${esc(r.mode)}</td><td>${esc(r.phase)}</td>
+        <td>${r.players.map((p) => esc(p.nickname) + (p.connected ? '' : '（离线）')).join('、')}</td>
+        <td><button class="small danger" onclick="closeRoom('${esc(r.id)}')">关闭房间</button></td></tr>`).join('') : '<tr><td colspan="5" class="muted">暂无房间</td></tr>'}
+      </tbody></table>
+    </div>`;
+}
+
+window.closeRoom = (id) => run(async () => {
+  await api('/rooms/' + encodeURIComponent(id) + '/close', { method: 'POST', body: {} });
+  toast('已关闭房间'); render();
+});
+
+// ---------- 用户 ----------
+async function renderUsers(main, page = 1, query = '') {
+  const d = await api('/users?page=' + page + '&query=' + encodeURIComponent(query));
+  main.innerHTML = `
+    <h2>用户管理</h2>
+    <div class="row">
+      <input id="uq" placeholder="搜索用户名 / 昵称" value="${esc(query)}">
+      <button id="ubtn">搜索</button>
+    </div>
+    <div class="card">
+      <table><thead><tr><th>ID</th><th>用户名</th><th>昵称</th><th>金币</th><th>等级</th><th>对局/胜</th><th>状态</th><th>操作</th></tr></thead><tbody>
+      ${d.list.map((u) => `<tr>
+        <td>${u.id}</td><td>${esc(u.username)}</td><td>${esc(u.nickname)}</td><td>${u.coins}</td><td>${u.level}</td><td>${u.matches}/${u.wins}</td>
+        <td>${u.status === 1 ? '<span class="tag ok">正常</span>' : '<span class="tag bad">封禁</span>'}</td>
+        <td><button class="small ghost" onclick="selectUser(${u.id}, '${esc(u.username)}')">管理</button></td>
+      </tr>`).join('')}
+      </tbody></table>
+      <div class="row" style="margin-top:10px">
+        <button class="ghost small" ${page <= 1 ? 'disabled' : ''} onclick="goUsers(${page - 1}, '${esc(query)}')">上一页</button>
+        <span class="muted">第 ${page} 页 / 共 ${Math.max(1, Math.ceil(d.total / d.pageSize))} 页</span>
+        <button class="ghost small" ${page * d.pageSize >= d.total ? 'disabled' : ''} onclick="goUsers(${page + 1}, '${esc(query)}')">下一页</button>
+      </div>
+    </div>
+    <div class="card" id="userOps">
+      <h3 style="margin-top:0">用户操作 <span class="muted" id="selLabel" style="font-weight:400;font-size:13px"></span></h3>
+      ${state.selectedUser ? `
+      <div class="row">
+        <input id="coinDelta" type="number" placeholder="金币增减（如 100 或 -50）" style="width:200px">
+        <input id="coinReason" placeholder="原因（必填）" style="width:240px">
+        <button onclick="adjustCoins()">调整金币</button>
+      </div>
+      <div class="row">
+        <input id="banDays" type="number" placeholder="封禁天数" style="width:120px">
+        <input id="banReason" placeholder="封禁原因" style="width:240px">
+        <button class="danger" onclick="banUser()">封禁</button>
+        <button class="ghost" onclick="unbanUser()">解封</button>
+      </div>` : '<p class="muted">在上方列表点「管理」选择用户</p>'}
+    </div>`;
+  main.querySelector('#ubtn').onclick = () => renderUsers(main, 1, main.querySelector('#uq').value.trim());
+  if (state.selectedUser) main.querySelector('#selLabel').textContent = '· ' + state.selectedUser.username + ' (#' + state.selectedUser.id + ')';
+}
+window.selectUser = (id, username) => { state.selectedUser = { id, username }; renderUsers($('#main'), 1, ''); };
+window.goUsers = (page, query) => renderUsers($('#main'), page, query);
+window.adjustCoins = () => run(async () => {
+  await api('/users/' + state.selectedUser.id + '/coins', { method: 'POST', body: { delta: Number($('#coinDelta').value), reason: $('#coinReason').value.trim() } });
+  toast('金币已调整'); renderUsers($('#main'));
+});
+window.banUser = () => run(async () => {
+  await api('/users/' + state.selectedUser.id + '/ban', { method: 'POST', body: { banDays: Number($('#banDays').value), reason: $('#banReason').value.trim() } });
+  toast('已封禁'); renderUsers($('#main'));
+});
+window.unbanUser = () => run(async () => {
+  await api('/users/' + state.selectedUser.id + '/unban', { method: 'POST', body: {} });
+  toast('已解封'); renderUsers($('#main'));
+});
+
+// ---------- 商城 ----------
+async function renderShop(main) {
+  const items = await api('/shop-items');
+  main.innerHTML = `
+    <h2>商城管理</h2>
+    <div class="card"><table><thead><tr><th>ID</th><th>类型</th><th>名称</th><th>描述</th><th>价格</th><th>上架</th><th>排序</th><th>操作</th></tr></thead><tbody>
+      ${items.map((i) => `<tr><td>${i.id}</td><td>${esc(i.type)}</td><td>${esc(i.name)}</td><td>${esc(i.description)}</td><td>${i.price}</td><td>${i.on_sale ? '是' : '否'}</td><td>${i.sort}</td>
+      <td><button class="small danger" onclick="delShop(${i.id})">删除</button></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="card"><h3 style="margin-top:0">新增商品</h3>
+      <div class="row">
+        <select id="sType"><option value="skin">皮肤 skin</option><option value="frame">头像框 frame</option></select>
+        <input id="sName" placeholder="名称">
+        <input id="sDesc" placeholder="描述" style="width:220px">
+        <input id="sPrice" type="number" placeholder="价格" style="width:90px">
+        <input id="sIcon" placeholder="icon 标识" style="width:150px">
+        <input id="sSort" type="number" placeholder="排序" style="width:80px" value="0">
+        <button onclick="addShop()">添加</button>
+      </div>
+    </div>`;
+}
+window.addShop = () => run(async () => {
+  await api('/shop-items', { method: 'POST', body: { type: $('#sType').value, name: $('#sName').value.trim(), description: $('#sDesc').value.trim(), price: Number($('#sPrice').value), icon: $('#sIcon').value.trim(), on_sale: 1, sort: Number($('#sSort').value) } });
+  toast('已添加'); renderShop($('#main'));
+});
+window.delShop = (id) => run(async () => { await api('/shop-items/' + id, { method: 'DELETE' }); toast('已删除'); renderShop($('#main')); });
+
+// ---------- 活动 ----------
+async function renderEvents(main) {
+  const list = await api('/events');
+  main.innerHTML = `
+    <h2>活动管理</h2>
+    <div class="card"><table><thead><tr><th>ID</th><th>标题</th><th>规则</th><th>目标</th><th>奖励</th><th>状态</th><th>时间</th><th>操作</th></tr></thead><tbody>
+      ${list.map((e) => `<tr><td>${e.id}</td><td>${esc(e.title)}</td><td>${esc(e.rule_type)}</td><td>${e.target}</td><td>${e.reward} ${esc(e.reward_type)}</td><td>${e.status ? '开启' : '关闭'}</td>
+      <td class="muted">${esc(String(e.start_at).slice(0, 16))} ~ ${esc(String(e.end_at).slice(0, 16))}</td>
+      <td><button class="small danger" onclick="delEvent(${e.id})">删除</button></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="card"><h3 style="margin-top:0">新增活动</h3>
+      <div class="row">
+        <input id="eTitle" placeholder="标题">
+        <input id="eDesc" placeholder="描述" style="width:240px">
+        <select id="eRule"><option value="play_matches">完成对局 play_matches</option><option value="wins">获胜 wins</option></select>
+        <input id="eTarget" type="number" placeholder="目标次数" style="width:100px" value="3">
+        <input id="eReward" type="number" placeholder="奖励金币" style="width:100px" value="50">
+        <button onclick="addEvent()">添加</button>
+      </div>
+      <p class="muted" style="margin:8px 0 0">默认从现在开始，持续 30 天。</p>
+    </div>`;
+}
+window.addEvent = () => run(async () => {
+  await api('/events', { method: 'POST', body: { title: $('#eTitle').value.trim(), description: $('#eDesc').value.trim(), rule_type: $('#eRule').value, target: Number($('#eTarget').value), reward: Number($('#eReward').value), reward_type: 'coins', status: 1 } });
+  toast('已添加'); renderEvents($('#main'));
+});
+window.delEvent = (id) => run(async () => { await api('/events/' + id, { method: 'DELETE' }); toast('已删除'); renderEvents($('#main')); });
+
+// ---------- 公告 ----------
+async function renderAnnouncements(main) {
+  const list = await api('/announcements');
+  main.innerHTML = `
+    <h2>公告</h2>
+    <div class="card"><table><thead><tr><th>ID</th><th>标题</th><th>内容</th><th>时间</th><th>操作</th></tr></thead><tbody>
+      ${list.map((a) => `<tr><td>${a.id}</td><td>${esc(a.title)}</td><td>${esc(a.content)}</td><td class="muted">${esc(String(a.start_at).slice(0, 16))} ~ ${esc(String(a.end_at).slice(0, 16))}</td>
+      <td><button class="small danger" onclick="delAnn(${a.id})">删除</button></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="card"><h3 style="margin-top:0">发公告</h3>
+      <div class="row"><input id="aTitle" placeholder="标题" value="公告"><button onclick="addAnn()">发布</button></div>
+      <textarea id="aContent" placeholder="公告内容"></textarea>
+    </div>`;
+}
+window.addAnn = () => run(async () => {
+  await api('/announcements', { method: 'POST', body: { title: $('#aTitle').value.trim(), content: $('#aContent').value.trim() } });
+  toast('已发布'); renderAnnouncements($('#main'));
+});
+window.delAnn = (id) => run(async () => { await api('/announcements/' + id, { method: 'DELETE' }); toast('已删除'); renderAnnouncements($('#main')); });
+
+// ---------- 对局 ----------
+async function renderMatches(main) {
+  const list = await api('/matches');
+  main.innerHTML = `<h2>对局记录</h2>
+    <div class="card"><table><thead><tr><th>ID</th><th>模式</th><th>房间</th><th>开始时间</th><th>玩家与成绩</th></tr></thead><tbody>
+      ${list.map((m) => `<tr><td>${m.id}</td><td>${esc(m.mode)}</td><td>${esc(m.room_id)}</td><td class="muted">${esc(String(m.started_at).slice(0, 19).replace('T', ' '))}</td>
+      <td>${(m.players || []).map((p) => '#' + p.rank_no + ' ' + esc(p.nickname) + '（' + p.score + ' 分 +' + p.coins + '币）').join('<br>')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">暂无对局</td></tr>'}
+    </tbody></table><p class="muted" style="margin:8px 0 0">只显示最近 20 局。</p></div>`;
+}
+
+// ---------- 配置 ----------
+async function renderConfig(main) {
+  const cfg = await api('/config');
+  main.innerHTML = `<h2>系统配置</h2>
+    <div class="card">
+      <div class="row"><label style="width:140px">最低版本 min_version</label><input id="cMin" value="${esc(cfg.min_version || '1.0.0')}"></div>
+      <div class="row"><label style="width:140px">维护模式 maintenance</label><select id="cMaint"><option value="0" ${cfg.maintenance !== '1' ? 'selected' : ''}>关闭（正常服务）</option><option value="1" ${cfg.maintenance === '1' ? 'selected' : ''}>开启（维护中）</option></select></div>
+      <div class="row"><label style="width:140px">大厅公告 notice</label><input id="cNotice" value="${esc(cfg.notice || '')}" style="width:320px"></div>
+      <button onclick="saveConfig()">保存</button>
+    </div>`;
+}
+window.saveConfig = () => run(async () => {
+  await api('/config', { method: 'PUT', body: { min_version: $('#cMin').value.trim(), maintenance: $('#cMaint').value, notice: $('#cNotice').value.trim() } });
+  toast('已保存'); renderConfig($('#main'));
+});
+
+// ---------- 操作日志 ----------
+async function renderAudit(main) {
+  const list = await api('/audit-log');
+  main.innerHTML = `<h2>操作日志</h2><div class="card"><table><thead><tr><th>时间</th><th>管理员</th><th>动作</th><th>对象</th><th>详情</th><th>IP</th></tr></thead><tbody>
+    ${list.map((l) => `<tr><td class="muted">${esc(String(l.created_at).slice(0, 19).replace('T', ' '))}</td><td>${esc(l.admin_username || l.admin_id)}</td><td>${esc(l.action)}</td><td>${esc(l.target_type)} ${esc(l.target_id)}</td><td class="muted">${esc(l.detail || '')}</td><td class="muted">${esc(l.ip)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">暂无日志</td></tr>'}
+  </tbody></table></div>`;
+}
+
+// 启动
+(async () => {
+  if (!state.token) return;
+  try { await api('/overview'); showApp(); } catch (e) { logout(); }
+})();
+</script>
+</body>
+</html>

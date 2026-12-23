@@ -1,0 +1,16 @@
+[Unit]
+Description=aiyz game server
+After=network.target mysql.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/aiyz-game/server
+EnvironmentFile=/opt/aiyz-game/server/.env
+ExecStart=/www/server/nodejs/v24.24.0/bin/node src/index.js
+Restart=always
+RestartSec=2
+StandardOutput=append:/opt/aiyz-game/logs/server.log
+StandardError=append:/opt/aiyz-game/logs/server.log
+
+[Install]
+WantedBy=multi-user.target
