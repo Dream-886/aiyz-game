@@ -24,7 +24,7 @@ jobs:
         run: |
           set -o pipefail
           "$GODOT_BIN" --headless --path client --import 2>&1 | tee import.log | tail -30
-          GAME_SMOKE=1 "$GODOT_BIN" --headless --path client --quit-after 1500 2>&1 | tee smoke.log | tail -60
+          timeout 180 env GAME_SMOKE=1 "$GODOT_BIN" --headless --path client 2>&1 | tee smoke.log | tail -60
           grep -q "\[smoke\] OK" smoke.log && echo "smoke passed"
 
   build:
@@ -76,7 +76,7 @@ jobs:
       - name: Headless smoke run (mock mode)
         run: |
           set -o pipefail
-          GAME_SMOKE=1 "$GODOT_BIN" --headless --path client --quit-after 1500 2>&1 | tee smoke.log | tail -60
+          GAME_SMOKE=1 "$GODOT_BIN" --headless --path client 2>&1 | tee smoke.log | tail -60
           grep -q "\[smoke\] OK" smoke.log && echo "smoke passed"
 
       - name: Export Xcode project
