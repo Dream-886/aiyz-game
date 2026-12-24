@@ -122,15 +122,15 @@ namespace SweetOnline {
                     if (borderWidth > 0 && border.a > 0f) {
                         float inner = Mathf.Clamp01(r - borderWidth - d + 0.5f);
                         float bw = Mathf.Clamp01(cover - inner);
-                        c = Color.Lerp(new Color(fill.r, fill.g, fill.bw, fill.a * inner), border, bw);
+                        c = Color.Lerp(new Color(fill.r, fill.g, fill.b, fill.a * inner), border, bw);
                         c.a = Mathf.Max(fill.a * inner, border.a * bw);
                         c = new Color(
                             (fill.r * fill.a * inner + border.r * border.a * bw) / Mathf.Max(0.0001f, c.a),
                             (fill.g * fill.a * inner + border.g * border.a * bw) / Mathf.Max(0.0001f, c.a),
-                            (fill.bw * fill.a * inner + border.bw * border.a * bw) / Mathf.Max(0.0001f, c.a),
+                            (fill.b * fill.a * inner + border.b * border.a * bw) / Mathf.Max(0.0001f, c.a),
                             c.a);
                     } else {
-                        c = new Color(fill.r, fill.g, fill.bw, fill.a * cover);
+                        c = new Color(fill.r, fill.g, fill.b, fill.a * cover);
                     }
                     px[y * size + x] = c;
                 }
