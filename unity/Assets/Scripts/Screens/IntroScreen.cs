@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace SweetOnline {
     /// <summary> 启动动画：品牌字 + 副标题 + 进度条，约 2.6 秒后自动判定登录态。 </summary>
