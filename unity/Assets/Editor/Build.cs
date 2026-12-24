@@ -49,7 +49,7 @@ public static class Build
             }
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scenePath, true) };
 
-            string output = Path.Combine(projectRoot, "build", "ios");
+            string output = Path.Combine(projectRoot, "build", "iOS");
             if (Directory.Exists(output)) Directory.Delete(output, true);
             Directory.CreateDirectory(output);
 

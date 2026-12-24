@@ -51,7 +51,7 @@ jobs:
       - name: Build unsigned IPA
         run: |
           set -euo pipefail
-          cd unity/build/ios
+          cd unity/build/iOS
           echo "== exported files =="; ls -la | head -40
           xcodebuild -version
           xcodebuild -project Unity-iPhone.xcodeproj -list
@@ -71,5 +71,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AiyzGame-unsigned-ipa
-          path: unity/build/ios/AiyzGame-unsigned.ipa
+          path: unity/build/iOS/AiyzGame-unsigned.ipa
           if-no-files-found: error
