@@ -49,7 +49,7 @@ jobs:
         run: |
           mkdir -p ~/godot-dl
           curl -fL --retry 3 --retry-delay 3 -o ~/godot-dl/godot.zip \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.universal.zip"
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.arm64.zip"
           curl -fL --retry 3 --retry-delay 3 -o ~/godot-dl/templates.tpz \
             "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
           ls -lh ~/godot-dl
