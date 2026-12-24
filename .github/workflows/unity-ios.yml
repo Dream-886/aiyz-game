@@ -1,0 +1,79 @@
+name: Unity iOS (unsigned)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'unity/**'
+      - '.github/workflows/unity-ios.yml'
+
+concurrency:
+  group: unity-ios-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Unity iOS unsigned IPA
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        run: |
+          V=$(tr -d '\r\n ' < client/VERSION 2>/dev/null || true)
+          [ -z "$V" ] && V=1.0.0
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "build=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "Unity app version: $V build ${GITHUB_RUN_NUMBER}"
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: unity/Library
+          key: unity-library-iOS-${{ hashFiles('unity/Assets/**', 'unity/Packages/**', 'unity/ProjectSettings/**') }}
+          restore-keys: |
+            unity-library-iOS-
+
+      - name: Build Unity iOS (Xcode project)
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWD }}
+          APP_VERSION: ${{ steps.ver.outputs.version }}
+          BUILD_NUMBER: ${{ steps.ver.outputs.build }}
+        with:
+          projectPath: unity
+          targetPlatform: iOS
+          cliVersion: v0.1.77
+          buildMethod: Build.BuildIOS
+          allowDirtyBuild: true
+          cacheUnityInstallationOnMac: true
+
+      - name: Build unsigned IPA
+        run: |
+          set -euo pipefail
+          cd unity/build/ios
+          echo "== exported files =="; ls -la | head -40
+          xcodebuild -version
+          xcodebuild -project Unity-iPhone.xcodeproj -list
+          xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            -derivedDataPath "$PWD/dd" build 2>&1 | tail -60
+          APP=$(find "$PWD/dd/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)
+          echo "APP=$APP"
+          test -n "$APP"
+          rm -rf Payload AiyzGame-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP" "Payload/$(basename "$APP")"
+          zip -qry AiyzGame-unsigned.ipa Payload
+          ls -la AiyzGame-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AiyzGame-unsigned-ipa
+          path: unity/build/ios/AiyzGame-unsigned.ipa
+          if-no-files-found: error
