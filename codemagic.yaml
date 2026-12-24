@@ -84,3 +84,65 @@ workflows:
     artifacts:
       - client/build/*.ipa
       - smoke.log
+
+  unity-ios-unsigned:
+    name: Unity iOS Unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      unity: 6000.3.31f1
+      groups:
+        - unity_creds
+    scripts:
+      - name: Activate Unity Personal license
+        script: |
+          set -euo pipefail
+          UNITY_APP="/Applications/Unity/Hub/Editor/6000.3.31f1/Unity.app"
+          if [ -n "${UNITY_HOME:-}" ] && [ -d "$UNITY_HOME" ]; then UNITY_APP="$UNITY_HOME"; fi
+          LIC="$UNITY_APP/Contents/Helpers/UnityLicensingClient.app/Contents/MacOS/Unity.Licensing.Client"
+          if [ ! -x "$LIC" ]; then LIC=$(find "$UNITY_APP/Contents" -name "Unity.Licensing.Client" -type f 2>/dev/null | head -1); fi
+          echo "editor=$UNITY_APP"
+          echo "licensing-client=$LIC"
+          "$LIC" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" 2>&1 | tee /tmp/unity-activate.log || true
+          if grep -qiE "No seat available|No license activation found" /tmp/unity-activate.log; then
+            echo "Unity activation failed"; exit 1
+          fi
+          grep -qiE "Successfully updated UnityEntitlementLicense.xml|Successfully activated|License activated" /tmp/unity-activate.log
+          echo "Unity license activated"
+
+      - name: Build Unity iOS (Xcode project)
+        script: |
+          set -e
+          VER=$(cat client/VERSION 2>/dev/null | tr -d '[:space:]')
+          [ -z "$VER" ] && VER=1.0.3
+          echo "Unity app version: $VER build $BUILD_NUMBER"
+          UNITY_APP="/Applications/Unity/Hub/Editor/6000.3.31f1/Unity.app"
+          if [ -n "${UNITY_HOME:-}" ] && [ -d "$UNITY_HOME" ]; then UNITY_APP="$UNITY_HOME"; fi
+          APP_VERSION="$VER" BUILD_NUMBER="$BUILD_NUMBER" "$UNITY_APP/Contents/MacOS/Unity" \
+            -batchmode -nographics -quit \
+            -projectPath "$CM_BUILD_DIR/unity" \
+            -executeMethod Build.BuildIOS \
+            -logFile - 2>&1 | tee /tmp/unity-build.log | tail -60
+          grep -q "\\[Build\\] result=Succeeded" /tmp/unity-build.log || { echo "Unity build failed"; tail -40 /tmp/unity-build.log; exit 1; }
+          ls -la unity/build/iOS | head -25
+
+      - name: Build unsigned IPA
+        script: |
+          set -euo pipefail
+          cd unity/build/iOS
+          xcodebuild -version
+          xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            -derivedDataPath "$PWD/dd" build 2>&1 | tail -40
+          APP=$(find "$PWD/dd/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)
+          echo "APP=$APP"
+          test -n "$APP"
+          rm -rf Payload AiyzGame-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP" "Payload/$(basename "$APP")"
+          zip -qry AiyzGame-unsigned.ipa Payload
+          ls -la AiyzGame-unsigned.ipa
+
+    artifacts:
+      - unity/build/iOS/AiyzGame-unsigned.ipa
