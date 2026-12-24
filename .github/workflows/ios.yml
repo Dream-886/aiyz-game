@@ -16,10 +16,10 @@ jobs:
       - name: Download Godot Linux
         run: |
           mkdir -p godot-bin
-          curl -fL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip"
+          curl -fL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip"
           unzip -q godot.zip -d godot-bin
-          chmod +x godot-bin/Godot_v4.4.1-stable_linux.x86_64
-          echo "GODOT_BIN=$PWD/godot-bin/Godot_v4.4.1-stable_linux.x86_64" >> "$GITHUB_ENV"
+          chmod +x godot-bin/Godot_v4.8-stable_linux.x86_64
+          echo "GODOT_BIN=$PWD/godot-bin/Godot_v4.8-stable_linux.x86_64" >> "$GITHUB_ENV"
       - name: Import and headless smoke test
         run: |
           set -o pipefail
@@ -32,8 +32,8 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     env:
-      GODOT_VERSION: 4.4.1-stable
-      GODOT_VER_SHORT: 4.4.1.stable
+      GODOT_VERSION: 4.8-stable
+      GODOT_VER_SHORT: 4.8.stable
     steps:
       - uses: actions/checkout@v4
 
