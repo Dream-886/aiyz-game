@@ -62,7 +62,7 @@ namespace SweetOnline {
             for (int i = 0; i < items.Length; i++) {
                 EventData e = items[i];
                 float y = i * (rowH + gap);
-                UiKit.Panel(list, 0f, y, w, rowH, Theme.WithAlpha(Theme.Panel, 0.95f), Theme.Line, 22, 2);
+                var card = UiKit.Panel(list, 0f, y, w, rowH, Theme.WithAlpha(Theme.Panel, 0.95f), Theme.Line, 22, 2);
 
                 UiKit.Circle(card.transform, 26f, 26f, 76f, Theme.PanelRaised, Theme.Gold, 2);
                 UiKit.Label(card.transform, RuleText(e) == "累计胜场" ? "胜" : "战", 26f, 26f, 76f, 76f, 32, Theme.GoldBright, TextAnchor.MiddleCenter, true);

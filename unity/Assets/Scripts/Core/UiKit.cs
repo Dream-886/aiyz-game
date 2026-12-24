@@ -121,16 +121,16 @@ namespace SweetOnline {
                     Color c = Color.clear;
                     if (borderWidth > 0 && border.a > 0f) {
                         float inner = Mathf.Clamp01(r - borderWidth - d + 0.5f);
-                        float b = Mathf.Clamp01(cover - inner);
-                        c = Color.Lerp(new Color(fill.r, fill.g, fill.b, fill.a * inner), border, b);
-                        c.a = Mathf.Max(fill.a * inner, border.a * b);
+                        float bw = Mathf.Clamp01(cover - inner);
+                        c = Color.Lerp(new Color(fill.r, fill.g, fill.bw, fill.a * inner), border, bw);
+                        c.a = Mathf.Max(fill.a * inner, border.a * bw);
                         c = new Color(
-                            (fill.r * fill.a * inner + border.r * border.a * b) / Mathf.Max(0.0001f, c.a),
-                            (fill.g * fill.a * inner + border.g * border.a * b) / Mathf.Max(0.0001f, c.a),
-                            (fill.b * fill.a * inner + border.b * border.a * b) / Mathf.Max(0.0001f, c.a),
+                            (fill.r * fill.a * inner + border.r * border.a * bw) / Mathf.Max(0.0001f, c.a),
+                            (fill.g * fill.a * inner + border.g * border.a * bw) / Mathf.Max(0.0001f, c.a),
+                            (fill.bw * fill.a * inner + border.bw * border.a * bw) / Mathf.Max(0.0001f, c.a),
                             c.a);
                     } else {
-                        c = new Color(fill.r, fill.g, fill.b, fill.a * cover);
+                        c = new Color(fill.r, fill.g, fill.bw, fill.a * cover);
                     }
                     px[y * size + x] = c;
                 }
@@ -149,7 +149,7 @@ namespace SweetOnline {
         public static Image Panel(Transform parent, float x, float y, float w, float h, Color fill, Color border, int radius = 18, int borderWidth = 2) {
             var image = Image(parent, "Panel", x, y, w, h, Color.white);
             image.sprite = Rounded(Mathf.Max(2 * (radius + 4), 16), radius, fill, border, borderWidth);
-            image.type = Image.Type.Sliced;
+            image.type = UnityEngine.UI.Image.Type.Sliced;
             return image;
         }
 
@@ -163,7 +163,7 @@ namespace SweetOnline {
             rt.offsetMax = new Vector2(-right, -top);
             var image = go.AddComponent<Image>();
             image.sprite = Rounded(Mathf.Max(2 * (radius + 4), 16), radius, fill, border, borderWidth);
-            image.type = Image.Type.Sliced;
+            image.type = UnityEngine.UI.Image.Type.Sliced;
             image.color = Color.white;
             return image;
         }

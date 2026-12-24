@@ -24,7 +24,7 @@ namespace SweetOnline {
             ConfigData cfg = Store.Config;
 
             // ---------- 顶栏 ----------
-            UiKit.Label(root, "甜蜜联机", L, App.Top - 4f, 260f, 52f, 34f, Theme.GoldBright, TextAnchor.MiddleLeft, true);
+            UiKit.Label(root, "甜蜜联机", L, App.Top - 4f, 260f, 52f, 34, Theme.GoldBright, TextAnchor.MiddleLeft, true);
             var tag = UiKit.Panel(root, L + 186f, App.Top + 22f, 110f, 32f, Theme.WithAlpha(Theme.PanelRaised, 0.9f), Theme.Line, 16, 1);
             UiKit.LabelStretch(tag.transform, "SweetLink", 16, Theme.InkSecondary, TextAnchor.MiddleCenter);
 

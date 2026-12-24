@@ -121,8 +121,8 @@ namespace SweetOnline {
                 try { list = JsonUtility.FromJson<ShopList>(Net.WrapArray(Net.AsArray(shop.Data))); } catch (Exception) { list = null; }
                 if (list != null && list.items != null) {
                     RefreshCoins(coinLabel);
-                    Render(grid, list.items, state);
-                    return;
+                    Render(grid, list.items, state, coinLabel);
+                    yield break;
                 }
             }
             app.Show("Shop");
