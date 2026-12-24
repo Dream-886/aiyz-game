@@ -27,10 +27,12 @@ var pending_match: Dictionary = {}
 var last_result: Dictionary = {}
 var current_screen: Control = null
 var ui_layer: Control = null
+var screen_host: Control = null
 var fx_layer: Control = null
 var bg: TextureRect = null
 var _toast_seq: int = 0
 var _smoke: bool = false
+var _version: String = ""
 
 
 func _ready() -> void:
@@ -38,8 +40,13 @@ func _ready() -> void:
 	net = NetScript.new()
 	net.name = "Net"
 	add_child(net)
+	_apply_theme()
 	_build_backdrop()
 	_load_session()
+	call_deferred("_apply_safe_area")
+	var win := get_window()
+	if win != null:
+		win.size_changed.connect(_apply_safe_area)
 	go("boot")
 	if _smoke:
 		call_deferred("_run_smoke")
@@ -121,6 +128,23 @@ func _smoke_wait(sec: float) -> void:
 	await get_tree().create_timer(sec).timeout
 
 
+func get_app_version() -> String:
+	if _version == "":
+		var v: String = FileAccess.get_file_as_string("res://VERSION")
+		v = v.strip_edges()
+		if v == "":
+			v = "1.0.0"
+		_version = v
+	return _version
+
+
+func _apply_theme() -> void:
+	var reg := UI.font_regular()
+	if reg != null:
+		ThemeDB.fallback_font = reg
+		ThemeDB.fallback_font_size = 18
+
+
 func _build_backdrop() -> void:
 	bg = TextureRect.new()
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -145,10 +169,10 @@ func _build_backdrop() -> void:
 	add_child(fx_layer)
 	fx_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	# 右上角薄荷绿氛围光
+	# 右上角暖金氛围光
 	var g1 := Gradient.new()
-	g1.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
-	g1.colors = PackedColorArray([Color(0.26, 0.9, 0.7, 0.22), Color(0.26, 0.9, 0.7, 0.06), Color(0.26, 0.9, 0.7, 0.0)])
+	g1.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	g1.colors = PackedColorArray([Color(1.0, 0.72, 0.28, 0.20), Color(1.0, 0.72, 0.28, 0.05), Color(1.0, 0.72, 0.28, 0.0)])
 	var t1 := GradientTexture2D.new()
 	t1.gradient = g1
 	t1.fill = GradientTexture2D.FILL_RADIAL
@@ -162,16 +186,16 @@ func _build_backdrop() -> void:
 	glow1.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	glow1.stretch_mode = TextureRect.STRETCH_SCALE
 	glow1.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	glow1.offset_left = -380
-	glow1.offset_right = 200
-	glow1.offset_top = -220
-	glow1.offset_bottom = 360
+	glow1.offset_left = -900
+	glow1.offset_right = 240
+	glow1.offset_top = -340
+	glow1.offset_bottom = 600
 	fx_layer.add_child(glow1)
 
-	# 左下角暖金氛围光
+	# 左下角青绿氛围光
 	var g2 := Gradient.new()
-	g2.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
-	g2.colors = PackedColorArray([Color(1.0, 0.78, 0.34, 0.10), Color(1.0, 0.78, 0.34, 0.03), Color(1.0, 0.78, 0.34, 0.0)])
+	g2.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	g2.colors = PackedColorArray([Color(0.24, 0.82, 0.74, 0.16), Color(0.24, 0.82, 0.74, 0.04), Color(0.24, 0.82, 0.74, 0.0)])
 	var t2 := GradientTexture2D.new()
 	t2.gradient = g2
 	t2.fill = GradientTexture2D.FILL_RADIAL
@@ -185,16 +209,55 @@ func _build_backdrop() -> void:
 	glow2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	glow2.stretch_mode = TextureRect.STRETCH_SCALE
 	glow2.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	glow2.offset_left = -240
-	glow2.offset_right = 340
-	glow2.offset_top = -360
-	glow2.offset_bottom = 220
+	glow2.offset_left = -320
+	glow2.offset_right = 640
+	glow2.offset_top = -420
+	glow2.offset_bottom = 340
 	fx_layer.add_child(glow2)
 
 	ui_layer = Control.new()
 	ui_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ui_layer)
 	ui_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var theme2 := UI.make_theme()
+	if theme2 != null:
+		ui_layer.theme = theme2
+
+	# 安全区容器：刘海屏横屏时自动避让
+	screen_host = Control.new()
+	screen_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_layer.add_child(screen_host)
+	screen_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func _apply_safe_area() -> void:
+	if screen_host == null:
+		return
+	var win := get_window()
+	if win == null:
+		return
+	var win_size: Vector2 = Vector2(win.size)
+	if win_size.x <= 0.0 or win_size.y <= 0.0:
+		return
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		return
+	var safe: Rect2i = DisplayServer.get_display_safe_area()
+	if safe.size.x <= 0 or safe.size.y <= 0:
+		return
+	var sx: float = vp.x / win_size.x
+	var sy: float = vp.y / win_size.y
+	var left_in: float = maxf(0.0, float(safe.position.x) * sx)
+	var top_in: float = maxf(0.0, float(safe.position.y) * sy)
+	var right_in: float = maxf(0.0, float(win_size.x - float(safe.position.x + safe.size.x)) * sx)
+	var bottom_in: float = maxf(0.0, float(win_size.y - float(safe.position.y + safe.size.y)) * sy)
+	# 防止异常值把界面压扁
+	var max_x: float = vp.x * 0.18
+	var max_y: float = vp.y * 0.18
+	screen_host.offset_left = minf(left_in, max_x)
+	screen_host.offset_top = minf(top_in, max_y)
+	screen_host.offset_right = -minf(right_in, max_x)
+	screen_host.offset_bottom = -minf(bottom_in, max_y)
 
 
 func go(screen: String, _data: Dictionary = {}) -> void:
@@ -211,7 +274,10 @@ func go(screen: String, _data: Dictionary = {}) -> void:
 	var s = SCREEN_SCRIPTS[screen].new()
 	s.app = self
 	current_screen = s
-	ui_layer.add_child(s)
+	if screen_host != null:
+		screen_host.add_child(s)
+	else:
+		ui_layer.add_child(s)
 	s.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	s.call_deferred("on_mounted")
 

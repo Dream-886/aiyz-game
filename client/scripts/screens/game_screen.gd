@@ -129,7 +129,7 @@ func _build_3d() -> void:
 	_cam.far = 200.0
 	_cam.current = true
 	_world.add_child(_cam)
-	_cam.position = Vector3(0.0, 48.0, 36.0)
+	_cam.position = Vector3(0.0, 20.8, 15.6)
 	_cam.look_at(Vector3(0.0, 0.0, 0.6), Vector3.UP)
 
 	# 棋盘底座
@@ -366,66 +366,79 @@ func _build_hud() -> void:
 	add_child(_hud_root)
 	_hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+	# 顶部横条：左上房间信息 + 退出，右上玩家列表 + 长度
 	var top_margin := MarginContainer.new()
 	top_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_margin.add_theme_constant_override("margin_left", 18)
-	top_margin.add_theme_constant_override("margin_right", 18)
-	top_margin.add_theme_constant_override("margin_top", 46)
-	top_margin.add_theme_constant_override("margin_bottom", 24)
+	top_margin.add_theme_constant_override("margin_left", 22)
+	top_margin.add_theme_constant_override("margin_right", 22)
+	top_margin.add_theme_constant_override("margin_top", 14)
+	top_margin.add_theme_constant_override("margin_bottom", 4)
 	_hud_root.add_child(top_margin)
-	top_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	top_margin.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_margin.offset_left = 0
+	top_margin.offset_right = 0
+	top_margin.offset_top = 0
+	top_margin.offset_bottom = 86
 
-	var top_wrap := UI.vbox(10)
-	top_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_margin.add_child(top_wrap)
+	var top_row := UI.hbox(10)
+	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_margin.add_child(top_row)
 
-	# 第一行：房间信息 + 长度 + 退出
-	var row1 := UI.hbox(10)
-	top_wrap.add_child(row1)
 	var room_id: String = str(app.pending_match.get("roomId", ""))
-	var room_pill := UI.pill("贪吃蛇 · " + room_id, UI.ACCENT)
-	row1.add_child(room_pill)
-	row1.add_child(UI.hspacer())
-	_length_label = UI.label("长度 3", 18, UI.GOLD, true)
-	row1.add_child(_length_label)
+	var room_pill := UI.pill("贪吃蛇 · " + room_id, UI.GOLD)
+	room_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top_row.add_child(room_pill)
 	var exit_btn := UI.small_button("退出", false)
-	exit_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	exit_btn.custom_minimum_size = Vector2(72, 40)
+	exit_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	exit_btn.pressed.connect(_on_exit)
-	row1.add_child(exit_btn)
+	top_row.add_child(exit_btn)
+	top_row.add_child(UI.hspacer())
 
-	# 第二行：玩家列表
-	var players_panel := UI.panel(Color(0.03, 0.06, 0.11, 0.78), 18, UI.STROKE, 10)
-	top_wrap.add_child(players_panel)
-	_players_row = UI.hbox(10)
+	_length_label = UI.label("长度 3", 24, UI.GOLD, true)
+	_length_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_length_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top_row.add_child(_length_label)
+
+	var players_panel := UI.panel(Color(0.03, 0.06, 0.11, 0.80), 16, UI.STROKE, 8)
+	players_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top_row.add_child(players_panel)
+	_players_row = UI.hbox(12)
 	players_panel.add_child(_players_row)
 	_populate_players()
 
-	# 状态提示
-	_status_label = UI.label("", 18, UI.TEXT)
+	# 顶部居中状态提示
+	_status_label = UI.label("", 17, UI.TEXT)
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	top_wrap.add_child(_status_label)
+	_hud_root.add_child(_status_label)
+	_status_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_status_label.offset_left = -320
+	_status_label.offset_right = 320
+	_status_label.offset_top = 92
+	_status_label.offset_bottom = 126
 
-	# 倒计时大数字
-	_countdown_label = UI.label("", 130, UI.ACCENT, true)
+	# 中央倒计时大数字
+	_countdown_label = UI.label("", 150, UI.GOLD, true)
 	_countdown_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_countdown_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_countdown_label.visible = false
 	_hud_root.add_child(_countdown_label)
 	_countdown_label.set_anchors_preset(Control.PRESET_CENTER)
-	_countdown_label.custom_minimum_size = Vector2(300, 200)
-	_countdown_label.offset_left = -150
-	_countdown_label.offset_right = 150
-	_countdown_label.offset_top = -120
-	_countdown_label.offset_bottom = 80
+	_countdown_label.offset_left = -240
+	_countdown_label.offset_right = 240
+	_countdown_label.offset_top = -190
+	_countdown_label.offset_bottom = 40
 
-	var map_hint := UI.label("滑动屏幕或点方向键转向", 15, Color(0.7, 0.76, 0.88, 0.85))
-	map_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# 右下角操作提示
+	var map_hint := UI.label("滑动屏幕或点左下方向键转向", 14, Color(0.7, 0.76, 0.88, 0.85))
+	map_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	map_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_hud_root.add_child(map_hint)
-	map_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	map_hint.offset_left = -240
-	map_hint.offset_right = 240
-	map_hint.offset_top = -460
-	map_hint.offset_bottom = -428
+	map_hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	map_hint.offset_left = -420
+	map_hint.offset_right = -24
+	map_hint.offset_top = -46
+	map_hint.offset_bottom = -18
 
 
 func _populate_players() -> void:
@@ -462,26 +475,21 @@ func _build_controls() -> void:
 	add_child(_controls_root)
 	_controls_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var col := VBoxContainer.new()
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", 0)
-	_controls_root.add_child(col)
-	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	var top_space := Control.new()
-	top_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_space.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(top_space)
+	# 左下角方向键
+	var dpad_wrap := CenterContainer.new()
+	dpad_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_controls_root.add_child(dpad_wrap)
+	dpad_wrap.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	dpad_wrap.offset_left = 26
+	dpad_wrap.offset_right = 26 + 232
+	dpad_wrap.offset_top = -18 - 232
+	dpad_wrap.offset_bottom = -18
 
 	var grid := GridContainer.new()
 	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-
-	var center := CenterContainer.new()
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(center)
-	center.add_child(grid)
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	dpad_wrap.add_child(grid)
 
 	grid.add_child(_dp_spacer())
 	grid.add_child(_dp_button("▲", "up"))
@@ -493,15 +501,10 @@ func _build_controls() -> void:
 	grid.add_child(_dp_button("▼", "down"))
 	grid.add_child(_dp_spacer())
 
-	var bottom_space := Control.new()
-	bottom_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom_space.custom_minimum_size = Vector2(0, 70)
-	col.add_child(bottom_space)
-
 
 func _dp_spacer() -> Control:
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(84, 84)
+	c.custom_minimum_size = Vector2(72, 72)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return c
 
@@ -510,11 +513,12 @@ func _dp_button(text: String, dir: String) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(84, 84)
-	b.add_theme_font_size_override("font_size", 26)
-	b.add_theme_stylebox_override("normal", UI.stylebox(Color(0.07, 0.11, 0.19, 0.72), 24, Color(1, 1, 1, 0.16), 1, 8))
-	b.add_theme_stylebox_override("hover", UI.stylebox(Color(0.10, 0.16, 0.26, 0.82), 24, Color(1, 1, 1, 0.22), 1, 8))
-	b.add_theme_stylebox_override("pressed", UI.stylebox(Color(0.26, 0.9, 0.7, 0.35), 24, UI.ACCENT, 1, 8))
+	b.custom_minimum_size = Vector2(72, 72)
+	b.add_theme_font_size_override("font_size", 24)
+	UI.apply_font(b, true)
+	b.add_theme_stylebox_override("normal", UI.stylebox(Color(0.05, 0.08, 0.14, 0.72), 20, Color(1.0, 0.82, 0.48, 0.35), 1, 8))
+	b.add_theme_stylebox_override("hover", UI.stylebox(Color(0.09, 0.13, 0.21, 0.84), 20, UI.GOLD, 1, 8))
+	b.add_theme_stylebox_override("pressed", UI.stylebox(Color(1.0, 0.76, 0.30, 0.42), 20, UI.GOLD, 1, 8))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.add_theme_color_override("font_color", UI.TEXT)
 	b.add_theme_color_override("font_pressed_color", UI.TEXT)

@@ -1,82 +1,77 @@
 # 客户端（Godot 4 · GDScript）
 
-iOS 3D 联机游戏客户端。界面和场景全部用代码动态构建，`.tscn` 只有一个根节点 `main.tscn`。
+iOS 3D 联机游戏客户端。**横屏 1560×720**（sensor landscape），界面和场景全部用代码动态构建，`.tscn` 只有一个根节点 `main.tscn`。
 
 ## 目录
 
 ```
 client/
-├── project.godot          Godot 4 工程（竖屏 720×1560，GL Compatibility）
+├── VERSION                版本号（运行时由 FileAccess 读取，CI 同步到 Info.plist）
+├── project.godot          横屏 1560×720，sensor landscape（orientation=4）
 ├── main.tscn              主场景：根 Node 挂 scripts/main.gd
 ├── icon.svg               应用图标（占位）
-├── export_presets.cfg     iOS 导出预设（bundle id: cloud.aiyz.game）
+├── export_presets.cfg     iOS 导出预设（由 CI 同步版本号）
+├── assets/fonts/          NotoSansSC Regular/Bold（全局中文字体）
 ├── scripts/
-│   ├── main.gd            根节点：全局状态、会话持久化、界面状态机、Toast、背景
+│   ├── main.gd            根节点：主题/全局字体、安全区避让、版本读取、界面状态机、Toast、背景
 │   ├── net.gd             网络层：REST(HTTPRequest) + WebSocket(WebSocketPeer) + DEV_MOCK 开关
 │   ├── mock_backend.gd    DEV_MOCK 本地假后端：同契约 REST/WS + 本地贪吃蛇模拟（示例数据）
-│   ├── ui.gd              统一 UI 风格与控件工厂（深色大厅 / 薄荷绿强调 / 玻璃面板）
+│   ├── ui.gd              统一 UI 工厂：深色玻璃+金属描边+金色高亮、字体/Theme、金色 CTA
 │   ├── avatar_view.gd     圆形头像（avatar_1..avatar_8 颜色 + 昵称首字）
 │   └── screens/
-│       ├── boot_screen.gd     启动 / 拉配置 / 自动登录
-│       ├── auth_screen.gd     登录 / 注册
-│       ├── lobby_screen.gd    大厅（头像昵称金币 + 四个入口 + 开始匹配）
-│       ├── mode_screen.gd     模式选择（贪吃蛇可玩，其余「敬请期待」）
+│       ├── boot_screen.gd     启动 / 拉配置 / 自动登录 / 版本号
+│       ├── auth_screen.gd     登录 / 注册（横屏左右分栏）
+│       ├── lobby_screen.gd    大厅（左上资料+经验条；右上金币/点券/设置；右侧入口；玩法大卡；右下开始匹配）
+│       ├── mode_screen.gd     模式选择（横排大卡片，选中金色描边，底部返回+开始）
 │       ├── queue_screen.gd    匹配排队（可取消）
-│       ├── game_screen.gd     3D 贪吃蛇对局（棋盘/蛇/食物/倒计时/HUD/方向键+滑动）
-│       ├── result_screen.gd   结算（名次/得分/金币/排名）
-│       ├── profile_screen.gd  个人主页（昵称/头像/战绩/退出登录）
-│       ├── checkin_screen.gd  每日签到（7 天奖励）
-│       ├── shop_screen.gd     商城（皮肤 / 头像框）
-│       └── events_screen.gd   活动中心（进度 / 领奖）
+│       ├── game_screen.gd     3D 贪吃蛇（横屏宽视野相机、四角 HUD、左下方向键+滑动）
+│       ├── result_screen.gd   结算（左我的成绩，右排名高亮）
+│       ├── profile_screen.gd  个人主页（左头像昵称修改，右战绩+退出登录+版本）
+│       ├── checkin_screen.gd  每日签到（左连续状态，右 7 天奖励）
+│       ├── shop_screen.gd     商城（3 列卡片）
+│       └── events_screen.gd   活动中心（2 列任务卡）
 └── README.md
 ```
 
+## 字体与主题
+
+- 中文：`assets/fonts/NotoSansSC-Regular.ttf` / `NotoSansSC-Bold.ttf`。
+- `main.gd` 启动时：`ThemeDB.fallback_font = Regular`，并给 `ui_layer` 挂 `UI.make_theme()`（`Theme` 的 `default_font` + 各类控件字体）；`UI.label / button / line_edit` 等工厂还会显式 `add_theme_font_override`，粗体用 Bold。所有 Label / Button / LineEdit / 自绘头像文字都有中文字体。
+
+## 横屏与安全区
+
+- `project.godot`：viewport `1560×720`，window override `780×360`，`window/handheld/orientation=4`（sensor landscape）。
+- 11 个界面全部按横屏重新布局（不是拉伸）。
+- `main.gd` 通过 `DisplayServer.get_display_safe_area()` 给界面容器加安全区内边距，刘海屏横屏不挡内容；窗口尺寸变化时重算。
+- 3D 贪吃蛇：相机 `fov=50`、位置 `(0, 20.8, 15.6)` 斜俯视，棋盘约占画面中部；HUD 在四角（左上房间+退出、右上玩家+长度、左下方向键、右下操作提示），不挡棋盘；滑动/方向键逻辑不变。
+
+## 版本号
+
+- 启动页右下角、大厅左下角、个人主页底部显示 `v` + 运行时读取的 `res://VERSION`（`FileAccess.get_file_as_string`，读不到才回退 `1.0.0`）。
+- 不要写死版本号；`export_presets.cfg` 的版本同步交给 CI。
+
 ## 切真接口
 
-默认连真服务器；`GAME_MOCK=1` 或 `GAME_SMOKE=1` 环境变量下走本地假后端（卡面上会标注「本地测试 · 示例数据」）。地址为 `docs/contract.md` 里的：
+默认 `DEV_MOCK = true`（卡面标注「本地测试 · 示例数据」）。服务端上线后把 `scripts/net.gd` 的 `const DEV_MOCK := true` 改成 `false`，其余不用动：
 - REST：`https://game.aiyz.cloud/game-api`
 - WS：`wss://game.aiyz.cloud/game-ws?token=<token>`
 
-token 存在 `user://session.json`（App 沙盒内，等价于本地持久化；iOS 上如需 Keychain 级存储，后续可换成原生插件）。
+## 本地运行 / 导出 / 自检
 
-## 本地用 Godot 打开 / 运行
+1. 安装 Godot 4.8（项目 features 为 4.8 + Mobile），导入 `client/project.godot`，F5 运行（桌面鼠标模拟触摸）。
+2. 无头自检（CI）：`GAME_SMOKE=1 godot --headless --path client --quit-after 1500`（或 `godot --headless --path client -- --smoke`）。仅 mock 下有效，走 启动→登录→大厅→个人主页→签到→商城→活动→模式→匹配→3D 对局→结算→回大厅，成功打印 `[smoke] OK`，失败打印 `[smoke] FAIL` 并非 0 退出。
+3. 导出 iOS：`export_presets.cfg` 为 `export_project_only=true`，导出 Xcode 工程后由 macOS/CI 打未签名 IPA；签名安装由用户本地完成。
 
-1. 安装 Godot 4.4 或更高（4.4 / 4.5 / 4.6 均可）。
-2. 导入 `client/project.godot`，编辑器首次打开会自动导入 `icon.svg`。
-3. 按 F5 运行（桌面端鼠标会模拟触摸）。`DEV_MOCK=true` 时任意合法输入都能登录（用户名 3-20 位、密码 ≥6 位、注册时填昵称）。
-4. 无头自检（CI 可用）：先安装 Godot，再执行
-   `GAME_SMOKE=1 godot --headless --path client --quit-after 1500`（或 `godot --headless --path client -- --smoke`）。
-   仅 `DEV_MOCK=true` 下有效，会走 启动→登录→大厅→各页面→匹配→3D 对局→结算→回大厅，成功打印 `[smoke] OK`，失败打印 `[smoke] FAIL` 并以非 0 退出码退出。
-5. 导出 iOS：项目 → 导出 → iOS。`export_presets.cfg` 里 `application/export_project_only=true`，代表只导出 Xcode 工程（`build/ios/AiyzGame.xcodeproj`），由 macOS/CI 用 `xcodebuild` 打成未签名 IPA；签名和安装由用户本地完成。若 CI 需要别的导出路径或开关，直接改这个预设即可。
-
-## 操作与流程
-
-- 启动 → 读配置 → 有本地 token 自动登录进大厅，否则进登录/注册。
-- 大厅：顶部头像/昵称/等级/金币；2×2 入口（个人主页、签到、商城、活动）；底部「开始匹配」。
-- 模式选择（与服务端 `/config` 的 modes 对齐：snake / hide / gun / parkour / stage 闯关 / maze；只有贪吃蛇 enabled）：贪吃蛇 → 匹配排队（WS `queue.join`、可取消）→ 收到 `matched` 进入 3D 场景 → `room.ready` → 服务端 `room.state` 倒计时 → `snapshot` 渲染 → `result` 进结算 → 回大厅。
-- 贪吃蛇场景：20×20 棋盘（3D 地砖 + 网格线 + 围墙），蛇身方块从 `snapshot` 平滑插值，食物为发光球体；相机斜俯视。操作： swipe 或屏幕下方方向键，发送 `input`（世界方向 up=-y / down=+y / left=-x / right=+x，映射到 3D 为 up=-z / down=+z / left=-x / right=+x）。
-- 结算：自己的名次/得分/本局金币/余额 + 全员排名。注意：服务端 `result.coins` 是「本局获得金币」，余额由结算页重新调 `GET /me` 刷新。
-- 对局中 WS 断线：真接口下自动重连 3 次（服务端支持 30 秒内 rebind 回原座位，收到 `matched` + `room.state` + `snapshot` 后恢复画面）；`room_cancelled` / `room_closed` / `kicked` / `removed` / `banned` 会提示并退回对应页面。
-
-## 已完成 / 未完成
+## 已完成 / 待联调
 
 已完成：
-- 全套界面流程（启动、登录注册、大厅、模式选择、排队、3D 贪吃蛇、结算、个人主页、签到、商城、活动、退出登录）。
-- `net.gd` 按 `docs/contract.md` 实现全部 REST 与 WS 消息；`DEV_MOCK` 下一键本地跑通。
-- 3D 棋盘、蛇块插值、发光食物、倒计时、HUD、方向键 + 滑动手势。
-- 统一深色大厅视觉。
-- 已对照 `server/src` 实际实现核对字段：`snapshot`（含 `score`/`body`/`foods`）、`room.state`（`countdown` 可能为 null）、`result`（`coins` 为本局奖励）、错误码 `room_cancelled` 等、事件 `rule` 为 `play_matches`/`wins`（已映射中文）、模式 id 已对齐并补上「闯关」。
-- 16 个 `.gd` 文件已用 gdtoolkit（GDScript 4 语法解析器）全部解析通过；新增无头 `--smoke` 自检模式。
+- 字体全局生效；横屏重排；大厅/模式/登录/签到/商城/活动/个人主页/排队/结算/3D HUD 全部按「深色玻璃+金属描边+金色高亮」重做。
+- 版本号运行时读取。
+- 联调字段已对照 `server/src`（`snapshot`、`room.state`、`result.coins` 为本局奖励、错误码、事件 `rule`、模式 id）。
+- 对局断线自动重连 3 次（真接口），`DEV_MOCK` 下不模拟。
 
-未完成 / 待联调：
-- 真实服务端联调：本机无法运行 Godot（iOS 沙盒不能跑 Godot 编辑器/二进制），需靠 GitHub Actions 的 macOS 跑 `--import` 和 `--smoke` 才算真正运行验证。
-- 商城买的「皮肤 / 头像框」暂时只在商城展示，尚未在对局中应用（契约里没有装备接口）。
+待验证 / 未完成：
+- 本机无法运行 Godot（iOS 沙盒），只做了 gdtoolkit 语法解析 + 静态检查；需 CI 的 macOS 跑 `--smoke` 才算真正运行验证。
+- 商城买的皮肤/头像框暂未应用到对局外观（契约无装备接口）。
 - 音效、粒子、摇杆等打磨项。
-- 断线重连在 `DEV_MOCK` 下不模拟，只在真接口下生效。
-
-## 不确定的 API / 注意
-
-- `export_presets.cfg` 是手写的 Godot 4.4 iOS 预设，CI 首次导出若提示预设字段有差异，以 Godot 编辑器生成的为准覆盖即可。
-- CI 的 smoke 步骤建议改成 `GAME_SMOKE=1 "$GODOT_BIN" --headless --path client --quit-after 1500`（或不带 `--quit-after`，加用户参数 `-- --smoke`，脚本会自己退出并返回状态码）；现在的 `--quit-after 5` 只有 5 帧，跑不完自检。
-- 服务端 `wrapAsync` 目前只把 `insufficient_coins` 映射成 400，`already_owned` / `not_completed` / `already_claimed` / `already_checked` 会变成 500 `server_error`；客户端已做兜底提示，但建议服务端补映射。
-- 真机 HTTPS/WSS 需要合法证书（`game.aiyz.cloud` 由服务端侧配置）。
+- 横屏安全区按 `DisplayServer.get_display_safe_area()` 计算，真机若有偏差可微调 `main.gd::_apply_safe_area` 的上限比例。

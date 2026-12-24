@@ -1,3 +1,4 @@
 .env
 server.tar.gz
 pnpm-lock.yaml
+dist/

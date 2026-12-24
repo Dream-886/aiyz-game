@@ -1,5 +1,5 @@
 extends Control
-## 匹配排队页：连接 WS → queue.join → 等待 matched，可取消。
+## 匹配排队页（横屏）：连接 WS → queue.join → 等待 matched，可取消。
 
 const UI := preload("res://scripts/ui.gd")
 
@@ -22,54 +22,59 @@ func _ready() -> void:
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var panel := UI.panel(Color(1, 1, 1, 0.07), 28, UI.STROKE, 26)
-	panel.custom_minimum_size = Vector2(560, 0)
+	var panel := UI.panel(UI.PANEL_SOLID, 28, UI.STROKE, 30)
+	panel.custom_minimum_size = Vector2(860, 0)
 	center.add_child(panel)
 
-	var v := UI.vbox(14)
-	panel.add_child(v)
+	var row := UI.hbox(34)
+	panel.add_child(row)
 
-	var top := UI.hbox(10)
-	v.add_child(top)
-	top.add_child(UI.pill("匹配中", UI.ACCENT))
+	# 左：文字信息
+	var left := UI.vbox(12)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(left)
+
+	var top := UI.hbox(8)
+	left.add_child(top)
+	top.add_child(UI.pill("匹配中", UI.GOLD))
+	top.add_child(UI.pill(_mode_name, UI.ACCENT))
 	top.add_child(UI.hspacer())
-	var mock_pill := UI.pill("本地测试 · 示例数据", UI.GOLD)
-	if not bool(app.net.DEV_MOCK):
-		mock_pill.visible = false
-	top.add_child(mock_pill)
+	if bool(app.net.DEV_MOCK):
+		top.add_child(UI.pill("本地测试 · 示例数据", UI.GOLD))
 
-	v.add_child(UI.heading("正在寻找对手", 34))
-	var mode_desc := UI.label(_mode_name + " · 2-4 人 · 满 2 人即开局", 18, UI.MUTED)
-	v.add_child(mode_desc)
+	left.add_child(UI.heading("正在寻找对手", 40))
+	var mode_desc := UI.label(_mode_name + " · 2-4 人 · 满 2 人即开局", 17, UI.MUTED)
+	left.add_child(mode_desc)
+	left.add_child(UI.divider())
+	_status = UI.label("正在连接服务器…", 18, UI.TEXT)
+	left.add_child(_status)
+	_dots = UI.label("搜索对手", 15, UI.MUTED)
+	left.add_child(_dots)
+	_elapsed_label = UI.label("已等待 0 秒", 14, Color(0.50, 0.55, 0.64))
+	left.add_child(_elapsed_label)
+	left.add_child(UI.spacer(6))
+	_cancel = UI.button("取消匹配", false, 19)
+	_cancel.custom_minimum_size = Vector2(220, 50)
+	_cancel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_cancel.pressed.connect(_on_cancel)
+	left.add_child(_cancel)
 
-	# 脉冲圆环
+	# 右：脉冲圆环
 	var ring_wrap := CenterContainer.new()
-	ring_wrap.custom_minimum_size = Vector2(0, 150)
-	v.add_child(ring_wrap)
+	ring_wrap.custom_minimum_size = Vector2(220, 0)
+	row.add_child(ring_wrap)
 	var ring_panel := PanelContainer.new()
-	ring_panel.add_theme_stylebox_override("panel", UI.stylebox(Color(0.26, 0.9, 0.7, 0.14), 999, Color(0.26, 0.9, 0.7, 0.5), 2, 40))
+	ring_panel.add_theme_stylebox_override("panel", UI.stylebox(Color(1.0, 0.78, 0.35, 0.14), 999, Color(1.0, 0.82, 0.48, 0.55), 2, 46))
 	ring_wrap.add_child(ring_panel)
 	var ring_inner := PanelContainer.new()
-	ring_inner.add_theme_stylebox_override("panel", UI.stylebox(UI.ACCENT, 999, Color(0, 0, 0, 0), 0, 22))
+	ring_inner.add_theme_stylebox_override("panel", UI.stylebox(UI.GOLD, 999, Color(0, 0, 0, 0), 0, 26))
 	ring_panel.add_child(ring_inner)
-	var ring_lbl := UI.label("蛇", 30, UI.ON_ACCENT, true)
+	var ring_lbl := UI.label("蛇", 36, UI.ON_GOLD, true)
+	ring_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ring_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ring_inner.add_child(ring_lbl)
 	_spin = ring_panel
-
-	_status = UI.label("正在连接服务器…", 20, UI.TEXT)
-	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(_status)
-	_dots = UI.label("搜索对手", 16, UI.MUTED)
-	_dots.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(_dots)
-	_elapsed_label = UI.label("已等待 0 秒", 15, Color("#5b6784"))
-	_elapsed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(_elapsed_label)
-
-	v.add_child(UI.spacer(6))
-	_cancel = UI.button("取消匹配", false, 20)
-	_cancel.pressed.connect(_on_cancel)
-	v.add_child(_cancel)
 
 	app.net.ws_message.connect(_on_ws_message)
 	app.net.ws_state_changed.connect(_on_ws_state)
@@ -122,7 +127,7 @@ func _process(delta: float) -> void:
 		var pulse: float = 0.86 + 0.14 * sin(t * 4.0)
 		_spin.pivot_offset = _spin.size * 0.5
 		_spin.scale = Vector2(pulse, pulse)
-		_spin.modulate.a = 0.75 + 0.25 * sin(t * 4.0)
+		_spin.modulate.a = 0.78 + 0.22 * sin(t * 4.0)
 
 
 func _on_ws_state(state: String) -> void:

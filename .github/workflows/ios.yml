@@ -82,6 +82,10 @@ jobs:
       - name: Export Xcode project
         run: |
           set -o pipefail
+          VER=$(cat client/VERSION | tr -d '[:space:]')
+          sed -i '' "s/application\/short_version=\"[^\"]*\"/application\/short_version=\"${VER}\"/" client/export_presets.cfg
+          sed -i '' "s/application\/version=\"[^\"]*\"/application\/version=\"${{ github.run_number }}\"/" client/export_presets.cfg
+          grep -n 'short_version\|application/version' client/export_presets.cfg
           mkdir -p client/build/ios
           "$GODOT_BIN" --headless --path client --export-release "iOS" "$PWD/client/build/ios/AiyzGame.xcodeproj" 2>&1 | tee export.log | tail -60
           echo "--- exported files ---"

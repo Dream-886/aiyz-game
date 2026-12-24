@@ -1,5 +1,5 @@
 extends Control
-## 每日签到：7 天奖励，按北京时间每天一次（服务端判定）。
+## 每日签到（横屏）：左侧连续签到状态与领取按钮，右侧 7 天奖励格子。
 
 const UI := preload("res://scripts/ui.gd")
 
@@ -16,53 +16,90 @@ var _loaded: bool = false
 
 
 func _ready() -> void:
-	var root := UI.vbox(16)
-	var margin := UI.margin(root, 24, 58, 24, 34)
+	var root := UI.vbox(14)
+	var margin := UI.margin(root, 40, 22, 40, 22)
 	add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var header := UI.hbox(12)
+	var header := UI.hbox(14)
 	root.add_child(header)
-	var back := UI.small_button("返回大厅", false)
+	var back := UI.small_button("‹ 返回大厅", false)
+	back.custom_minimum_size = Vector2(120, 44)
 	back.pressed.connect(func(): app.go("lobby"))
 	header.add_child(back)
+	header.add_child(UI.heading("每日签到", 34))
+	header.add_child(UI.spacer(0))
 	header.add_child(UI.hspacer())
-	_coins_label = UI.label("金币 " + UI.format_number(int(app.user.get("coins", 0))), 16, UI.GOLD, true)
+	_coins_label = UI.label("金币 " + UI.format_number(int(app.user.get("coins", 0))), 19, UI.GOLD, true)
 	header.add_child(_coins_label)
+	if bool(app.net.DEV_MOCK):
+		header.add_child(UI.pill("本地测试 · 示例数据", UI.GOLD))
 
-	root.add_child(UI.heading("每日签到", 38))
-	root.add_child(UI.label("每天签到领金币，连续 7 天奖励递增，中断一天从第 1 天重新计算。", 17, UI.MUTED))
+	var body := UI.hbox(18)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(body)
 
-	var card := UI.panel(Color(1, 1, 1, 0.07), 24, UI.STROKE, 20)
-	root.add_child(card)
-	var card_col := UI.vbox(14)
-	card.add_child(card_col)
-
-	_streak_label = UI.label("正在加载签到进度…", 24, UI.TEXT, true)
-	card_col.add_child(_streak_label)
-	_today_hint = UI.label("", 15, UI.MUTED)
-	card_col.add_child(_today_hint)
-
-	_days_row = UI.hbox(8)
-	card_col.add_child(_days_row)
-	card_col.add_child(UI.spacer(4))
-
-	_msg = UI.label("", 16, UI.DANGER)
+	# 左：状态与领取
+	var left := UI.panel(Color(0.10, 0.085, 0.05, 0.84), 26, Color(1.0, 0.80, 0.42, 0.42), 24)
+	left.custom_minimum_size = Vector2(430, 0)
+	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(left)
+	var left_col := UI.vbox(10)
+	left.add_child(left_col)
+	var pill_row := UI.hbox(8)
+	left_col.add_child(pill_row)
+	pill_row.add_child(UI.pill("每日签到", UI.GOLD))
+	pill_row.add_child(UI.pill("北京时间每天一次", UI.MUTED))
+	left_col.add_child(UI.spacer(4))
+	_streak_label = UI.label("正在加载…", 36, UI.TEXT, true)
+	_streak_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	left_col.add_child(_streak_label)
+	_today_hint = UI.label("", 16, UI.MUTED)
+	left_col.add_child(_today_hint)
+	var expand := Control.new()
+	expand.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_col.add_child(expand)
+	_msg = UI.label("", 15, UI.DANGER)
 	_msg.visible = false
-	card_col.add_child(_msg)
-
+	left_col.add_child(_msg)
 	_checkin_btn = UI.button("加载中…", true, 24)
-	_checkin_btn.custom_minimum_size = Vector2(0, 66)
+	_checkin_btn.custom_minimum_size = Vector2(0, 64)
 	_checkin_btn.disabled = true
 	_checkin_btn.pressed.connect(_on_checkin)
-	card_col.add_child(_checkin_btn)
+	left_col.add_child(_checkin_btn)
+	var note := UI.label("奖励由服务器发放并计入金币流水，改手机时间无效。", 12, Color(0.47, 0.52, 0.61))
+	left_col.add_child(note)
 
-	var note := UI.label("签到奖励由服务器统一发放并写入金币流水，修改手机时间无效。", 14, Color("#5b6784"))
-	root.add_child(note)
+	# 右：7 天奖励
+	var right := UI.panel(UI.PANEL_SOLID, 26, UI.STROKE, 22)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(right)
+	var right_col := UI.vbox(12)
+	right.add_child(right_col)
+	var rhead := UI.hbox(8)
+	right_col.add_child(rhead)
+	rhead.add_child(UI.label("7 天奖励", 20, UI.TEXT, true))
+	rhead.add_child(UI.hspacer())
+	rhead.add_child(UI.label("连续 7 天奖励递增，中断一天从第 1 天重新计算", 13, UI.MUTED))
+	_days_row = UI.hbox(10)
+	_days_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_col.add_child(_days_row)
+	var legend := UI.hbox(16)
+	right_col.add_child(legend)
+	legend.add_child(_legend_item(UI.ACCENT, "已领取"))
+	legend.add_child(_legend_item(UI.GOLD, "今天"))
+	legend.add_child(_legend_item(Color(1, 1, 1, 0.28), "未到"))
 
 	if app.net.DEV_MOCK:
-		var mock_pill := UI.pill("本地测试 · 示例数据", UI.GOLD)
-		root.add_child(mock_pill)
+		pass
+
+
+func _legend_item(color: Color, text: String) -> HBoxContainer:
+	var h := UI.hbox(6)
+	h.add_child(UI.dot(color, 10.0))
+	h.add_child(UI.label(text, 13, UI.MUTED))
+	return h
 
 
 func on_mounted() -> void:
@@ -117,24 +154,31 @@ func _render() -> void:
 		var done: bool = day < today_index or (day == today_index and not can_checkin)
 		var is_today: bool = day == today_index
 		var cell := UI.panel(
-			Color(0.26, 0.9, 0.7, 0.16) if done else (Color(1.0, 0.78, 0.34, 0.16) if is_today else Color(1, 1, 1, 0.04)),
-			16,
+			Color(0.26, 0.87, 0.79, 0.14) if done else (Color(1.0, 0.76, 0.30, 0.16) if is_today else Color(1, 1, 1, 0.04)),
+			20,
 			UI.ACCENT if done else (UI.GOLD if is_today else Color(1, 1, 1, 0.07)),
-			8
+			14
 		)
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cell.custom_minimum_size = Vector2(0, 104)
-		var v := UI.vbox(2)
+		cell.custom_minimum_size = Vector2(0, 120)
+		var v := UI.vbox(4)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		cell.add_child(v)
-		var d_l := UI.label("第" + str(day) + "天", 12, UI.MUTED)
+		var d_l := UI.label("第 " + str(day) + " 天", 15, UI.MUTED)
 		d_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		d_l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		v.add_child(d_l)
-		var r_l := UI.label(str(reward), 22, UI.GOLD if not done else UI.ACCENT, true)
+		var r_l := UI.label(str(reward), 36, UI.GOLD if not done else UI.ACCENT, true)
 		r_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		r_l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		v.add_child(r_l)
-		var s_l := UI.label("已领" if done else ("今天" if is_today else "金币"), 11, UI.MUTED)
+		var s_l := UI.label("金币", 13, UI.MUTED)
 		s_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		s_l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		v.add_child(s_l)
+		var tag := UI.pill("已领" if done else ("今天" if is_today else "未到"), UI.ACCENT if done else (UI.GOLD if is_today else UI.MUTED))
+		tag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(tag)
 		_days_row.add_child(cell)
 
 	if can_checkin:

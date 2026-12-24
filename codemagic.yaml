@@ -44,6 +44,10 @@ workflows:
       - name: Export Xcode project
         script: |
           set -e
+          VER=$(cat client/VERSION | tr -d '[:space:]')
+          sed -i '' "s/application\/short_version=\"[^\"]*\"/application\/short_version=\"${VER}\"/" client/export_presets.cfg
+          sed -i '' "s/application\/version=\"[^\"]*\"/application\/version=\"${BUILD_NUMBER}\"/" client/export_presets.cfg
+          grep -n 'short_version\|application/version' client/export_presets.cfg
           GODOT="$HOME/godot-bin/Godot.app/Contents/MacOS/Godot"
           mkdir -p client/build/ios
           "$GODOT" --headless --path client --export-release "iOS" "$CM_BUILD_DIR/client/build/ios/AiyzGame.xcodeproj"
