@@ -2,10 +2,6 @@ name: Unity iOS (unsigned)
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'unity/**'
-      - '.github/workflows/unity-ios.yml'
 
 jobs:
   build:

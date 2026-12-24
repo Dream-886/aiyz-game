@@ -26,7 +26,7 @@ public static class Build
             Debug.Log("[Build] version=" + version + " build=" + buildNumber);
 
             PlayerSettings.companyName = "AIYZ";
-            PlayerSettings.productName = "AIYZ GAME";
+            PlayerSettings.productName = "SweetLink";
             try { PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, "cloud.aiyz.game"); }
             catch { PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, "cloud.aiyz.game"); }
             PlayerSettings.bundleVersion = version;
@@ -39,12 +39,24 @@ public static class Build
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
 
-            // 主场景（首次构建时用默认相机场景生成）
+            // 主场景：每次构建由代码生成（正交相机 + 挂 SweetOnline.App 的空对象），不依赖手工编辑场景
             Directory.CreateDirectory("Assets/Scenes");
             const string scenePath = "Assets/Scenes/Main.unity";
-            if (!File.Exists(scenePath))
             {
-                var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                var camGo = new GameObject("Main Camera");
+                camGo.tag = "MainCamera";
+                camGo.transform.position = new Vector3(0f, 0f, -10f);
+                var cam = camGo.AddComponent<Camera>();
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(0.024f, 0.039f, 0.075f, 1f);
+                cam.orthographic = true;
+                cam.orthographicSize = 5f;
+                camGo.AddComponent<AudioListener>();
+                var appGo = new GameObject("App");
+                var appType = Type.GetType("SweetOnline.App, Assembly-CSharp");
+                if (appType != null) appGo.AddComponent(appType);
+                else Debug.LogWarning("[Build] SweetOnline.App not found - scene has no app bootstrap");
                 EditorSceneManager.SaveScene(scene, scenePath);
             }
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scenePath, true) };
