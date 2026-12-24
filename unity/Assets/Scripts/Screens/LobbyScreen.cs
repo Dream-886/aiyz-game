@@ -35,7 +35,7 @@ namespace SweetOnline {
             UiKit.LabelStretch(lv.transform, "Lv." + (user == null ? 1 : user.level), 22, Theme.Ink, TextAnchor.MiddleCenter, true);
 
             // ---------- 左侧玩家卡 ----------
-            float cardW = 380f, cardH = 470f, cardY = 120f;
+            float cardW = 380f, cardH = 470f, cardY = 132f;
             var card = UiKit.Panel(root, L, cardY, cardW, cardH, Theme.WithAlpha(Theme.Panel, 0.95f), Theme.Line, 26, 2);
             UiKit.Avatar(card.transform, (cardW - 120f) / 2f, 34f, 120f, user, Theme.Gold, 3);
             UiKit.Label(root, Store.DisplayName, L, cardY + 170f, cardW, 50f, 34, Theme.Ink, TextAnchor.MiddleCenter, true);
@@ -56,56 +56,45 @@ namespace SweetOnline {
             float ratio = next > 0 ? Mathf.Clamp01((float)exp / next) : 0f;
             if (ratio > 0.02f) UiKit.Image(track.transform, "Fill", 2f, 2f, (cardW - 64f) * ratio, 8f, Theme.Gold);
 
-            // ---------- 右侧入口栏 ----------
-            float sideW = 200f, sideX = W - R - sideW;
-            float sideY = 120f;
-            SideButton(root, sideX, sideY, sideW, "我的", "个人资料", () => App.Instance.Show("Profile"));
-            SideButton(root, sideX, sideY + 98f, sideW, "签到", "每日领金币", () => App.Instance.Show("Checkin"));
-            SideButton(root, sideX, sideY + 196f, sideW, "商城", "皮肤与头像框", () => App.Instance.Show("Shop"));
-            SideButton(root, sideX, sideY + 294f, sideW, "活动", "任务领奖", () => App.Instance.Show("Events"));
-            UiKit.Button(root, "退出登录", sideX, H - App.Bottom - 70f, sideW, 54f, () => App.Instance.StartCoroutine(Logout()), false, 20);
-            UiKit.Label(root, "v" + Application.version, sideX, H - App.Bottom - 100f, sideW, 26f, 16, Theme.InkTertiary, TextAnchor.MiddleCenter);
+            // ---------- 右侧功能 rail ----------
+            float sideW = 96f, sideX = W - R - sideW;
+            float sideY = 146f;
+            SideButton(root, sideX, sideY, sideW, "我的", "资料", () => App.Instance.Show("Profile"));
+            SideButton(root, sideX, sideY + 96f, sideW, "签到", "领金币", () => App.Instance.Show("Checkin"));
+            SideButton(root, sideX, sideY + 192f, sideW, "商城", "装扮", () => App.Instance.Show("Shop"));
+            SideButton(root, sideX, sideY + 288f, sideW, "活动", "领奖", () => App.Instance.Show("Events"));
 
-            // ---------- 中部 ----------
-            float midX = L + cardW + 24f, midW = W - R - sideW - 24f - midX;
-            if (midW < 600f) midW = 600f;
-
-            // 公告条
-            var noticeBar = UiKit.Panel(root, midX, 120f, midW, 52f, Theme.WithAlpha(Theme.PanelRaised, 0.9f), Theme.Line, 14, 1);
-            UiKit.Circle(root, midX + 18f, 136f, 20f, Theme.Gold, Theme.GoldLight, 1);
-            UiKit.Label(root, "公告", midX + 50f, 120f, 60f, 52f, 18, Theme.GoldLight, TextAnchor.MiddleLeft, true);
+            // ---------- 中部主推玩法 ----------
+            float midX = L + cardW + 30f, midW = W - R - sideW - 30f - midX;
+            float heroY = 132f, heroH = 298f;
+            var hero = UiKit.Panel(root, midX, heroY, midW, heroH, Theme.WithAlpha(Theme.Panel, 0.92f), Theme.Gold, 24, 2);
+            UiKit.Label(root, "本周主推玩法", midX + 28f, heroY + 24f, 220f, 28f, 16, Theme.Gold, TextAnchor.MiddleLeft, true);
+            UiKit.Label(root, "躲猫猫 大作战", midX + 28f, heroY + 62f, midW - 56f, 58f, 42, Theme.GoldBright, TextAnchor.MiddleLeft, true);
+            UiKit.Label(root, "藏起来，观察，抓住你的朋友。", midX + 30f, heroY + 126f, midW - 60f, 30f, 18, Theme.InkSecondary);
             string notice = cfg != null && !string.IsNullOrEmpty(cfg.notice) ? cfg.notice : "欢迎来到甜蜜联机！";
-            UiKit.Label(root, notice, midX + 110f, 120f, midW - 140f, 52f, 20, Theme.Ink, TextAnchor.MiddleLeft);
-            if (cfg != null && cfg.maintenance) {
-                UiKit.Label(root, "服务器维护中，部分功能可能暂不可用", midX, 178f, midW, 26f, 16, Theme.GoldBright);
+            UiKit.Label(root, notice, midX + 30f, heroY + 166f, midW - 60f, 28f, 15, Theme.InkTertiary);
+            Stat(root, midX + 30f, heroY + 208f, 116f, 64f, "人数", 8);
+            Stat(root, midX + 156f, heroY + 208f, 116f, 64f, "躲藏", 20);
+            Stat(root, midX + 282f, heroY + 208f, 116f, 64f, "抓捕", 90);
+            if (cfg != null && cfg.maintenance) UiKit.Label(root, "服务器维护中", midX + midW - 180f, heroY + 24f, 150f, 26f, 15, Theme.GoldBright, TextAnchor.MiddleRight);
+
+            // ---------- 五个玩法小卡（固定产品顺序，不显示 snake） ----------
+            float gy = 452f, gap = 10f, gw = (midW - gap * 4f) / 5f, gh = 94f;
+            ModeData[] modes = DefaultModes();
+            for (int i = 0; i < modes.Length; i++) {
+                ModeData m = modes[i]; float mx = midX + i * (gw + gap);
+                bool hot = i == 0;
+                UiKit.Panel(root, mx, gy, gw, gh, hot ? Theme.WithAlpha(Theme.Gold, 0.16f) : Theme.WithAlpha(Theme.Panel, 0.88f), hot ? Theme.Gold : Theme.Line, 16, hot ? 2 : 1);
+                UiKit.Label(root, ModeIcon(m.id), mx, gy + 10f, gw, 30f, 24, hot ? Theme.GoldBright : Theme.InkSecondary, TextAnchor.MiddleCenter, true);
+                UiKit.Label(root, m.name, mx + 4f, gy + 43f, gw - 8f, 22f, 15, hot ? Theme.Ink : Theme.InkSecondary, TextAnchor.MiddleCenter, true);
+                UiKit.Label(root, hot ? "开发中" : "敬请期待", mx + 4f, gy + 68f, gw - 8f, 18f, 12, hot ? Theme.Gold : Theme.InkTertiary, TextAnchor.MiddleCenter);
             }
 
-            // 模式卡片：2 列，按 /config.modes 顺序显示（未启用显示"敬请期待"）
-            float gy = 202f, gap = 16f, cols = 2f;
-            float gw = (midW - gap) / cols, gh = 112f;
-            ModeData[] modes = cfg != null && cfg.modes != null && cfg.modes.Length > 0 ? cfg.modes : DefaultModes();
-            for (int i = 0; i < modes.Length && i < 6; i++) {
-                ModeData m = modes[i];
-                float mx = midX + (i % 2) * (gw + gap), my = gy + (i / 2) * (gh + gap);
-                bool enabled = m.enabled;
-                UiKit.Panel(root, mx, my, gw, gh, enabled ? Theme.Panel : Theme.WithAlpha(Theme.Panel, 0.7f), enabled ? Theme.Gold : Theme.Line, 20, enabled ? 2 : 1);
-                UiKit.Circle(root, mx + 20f, my + 26f, 60f, enabled ? Theme.Gold : Theme.PanelRaised, enabled ? Theme.GoldBright : Theme.Line, 2);
-                UiKit.Label(root, ModeIcon(m.id), mx + 20f, my + 26f, 60f, 60f, 26, enabled ? Theme.Background : Theme.InkSecondary, TextAnchor.MiddleCenter, true);
-                UiKit.Label(root, m.name, mx + 96f, my + 18f, gw - 210f, 42f, 28, enabled ? Theme.Ink : Theme.InkSecondary, TextAnchor.MiddleLeft, true);
-                UiKit.Label(root, enabled ? ("联机 · 最多 " + m.players + " 人") : "敬请期待", mx + 96f, my + 60f, gw - 210f, 30f, 18, enabled ? Theme.Teal : Theme.InkTertiary, TextAnchor.MiddleLeft);
-                if (enabled) {
-                    var on = UiKit.Panel(root, mx + gw - 112f, my + 36f, 92f, 40f, Theme.WithAlpha(Theme.Gold, 0.18f), Theme.Gold, 20, 1);
-                    UiKit.LabelStretch(on.transform, "可游玩", 16, Theme.GoldBright, TextAnchor.MiddleCenter, true);
-                } else {
-                    var off = UiKit.Panel(root, mx + gw - 104f, my + 36f, 84f, 40f, Theme.PanelRaised, Theme.Line, 20, 1);
-                    UiKit.LabelStretch(off.transform, "未开放", 16, Theme.InkTertiary, TextAnchor.MiddleCenter);
-                }
-            }
-
-            // ---------- 开始匹配 ----------
-            float bw = 300f, bh = 84f;
-            UiKit.Button(root, "开始匹配", W - R - bw, H - App.Bottom - bh - 40f, bw, bh, () => App.Instance.Show("Mode"), true, 30);
-            UiKit.Label(root, "选择玩法后匹配进入房间", W - R - bw - 40f, H - App.Bottom - bh - 5f, bw + 40f, 26f, 16, Theme.InkTertiary, TextAnchor.MiddleRight);
+            // ---------- 固定底部匹配栏 ----------
+            float bw = 310f, bh = 78f, by = H - App.Bottom - bh - 20f;
+            UiKit.Button(root, "开始匹配", W - R - bw, by, bw, bh, () => App.Instance.Show("Mode"), true, 28);
+            UiKit.Label(root, "2-8 人 · 实时匹配", W - R - bw - 168f, by + 26f, 150f, 24f, 15, Theme.InkSecondary, TextAnchor.MiddleRight);
+            UiKit.Label(root, "v" + Application.version, L, H - App.Bottom - 18f, 180f, 22f, 15, Theme.InkTertiary, TextAnchor.MiddleLeft);
 
             // 进大厅后刷新用户数据与配置
             App.Instance.StartCoroutine(RefreshMe());
