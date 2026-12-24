@@ -108,7 +108,7 @@ workflows:
         script: |
           set -e
           VER=$(cat client/VERSION 2>/dev/null | tr -d '[:space:]')
-          [ -z "$VER" ] && VER=1.0.3
+          [ -z "$VER" ] && VER=1.1.0
           echo "Unity app version: $VER build $BUILD_NUMBER"
           UNITY_APP="/Applications/Unity/Hub/Editor/6000.3.31f1/Unity.app"
           if [ -n "${UNITY_HOME:-}" ] && [ -d "$UNITY_HOME" ]; then UNITY_APP="$UNITY_HOME"; fi

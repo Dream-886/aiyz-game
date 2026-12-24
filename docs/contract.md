@@ -77,3 +77,48 @@
 - 20×20 网格；每 200ms 走一步；吃食物 +1 长度 +1 分；撞墙、撞自己、撞别人蛇身死亡；最后存活或 3 分钟到时按分数排名。
 - 2-4 人一房；匹配满 2 人即开局（第一版），最多等 10 秒。
 - 奖励：按名次发放（不叠加）：第 1 名 40 金币，第 2 名 25，第 3 名 15，第 4 名 10，写金币流水；每局 +10 经验。
+
+## 3. SweetLink 客户端接入说明（P1：启动动画 → 登录 → 大厅）
+
+> Unity 客户端（`unity/`，版本 1.1.0）P1 阶段只使用 REST，不连 WS。以下为 P1 用到/展示的接口与注意点，以 `server/src/routes.js` 实际实现为准。
+
+### 3.1 通用约定
+- Base URL：`https://game.aiyz.cloud/game-api`；JSON UTF-8。
+- 成功：HTTP 2xx + `{"ok":true,"data":...}`；失败：HTTP 4xx/5xx + `{"ok":false,"error":"code","message":"中文提示"}`，客户端提示优先显示 `message`。
+- 鉴权：除 `GET /config`、`POST /auth/register`、`POST /auth/login` 外都带 `Authorization: Bearer <token>`；token 30 天有效。
+- 超时：登录/注册建议 25 秒（冷启动慢），其余 15 秒。
+- P1 需要处理的错误码：`invalid_username`、`invalid_password`、`invalid_nickname`、`username_taken`、`bad_credentials`、`banned`、`unauthorized`、`already_checked`、`already_owned`、`insufficient_coins`、`not_completed`、`already_claimed`、`not_found`、`invalid_params`。
+
+### 3.2 接口清单（P1）
+
+| 页面/时机 | 调用 | 请求体 | 返回 `data` |
+| --- | --- | --- | --- |
+| 启动/配置 | `GET /config` | — | `{minVersion, maintenance, notice, modes:[{id,name,enabled,players}]}`；当前 `modes` 为 snake(启用)、hide/gun/parkour/stage/maze(未启用) |
+| 登录 | `POST /auth/login` | `{username, password}` | `{token, user}` |
+| 注册 | `POST /auth/register` | `{username, password, nickname}` | `{token, user}`（username 3-20 位字母数字下划线；password 6-64；nickname 1-16 字；新用户 100 金币、avatar_1） |
+| 自动登录/刷新 | `GET /me` | — | `user` |
+| 退出登录 | `POST /auth/logout` | — | `{}`（需带 token） |
+| 我的-改资料 | `POST /me/profile` | `{nickname?, avatar?}` | `user`（avatar 只能 `avatar_1`..`avatar_9`；没有任何可改字段时 400 `invalid_params`） |
+| 签到页 | `GET /checkin` | — | `{canCheckin, streak, todayIndex, days:[{day,reward}]}`；`days` 固定 7 项（10/10/15/15/20/20/50） |
+| 点签到 | `POST /checkin` | — | `{reward, coins, streak, todayIndex}`；重复 409 `already_checked` |
+| 商城页 | `GET /shop` | — | `data` 为**数组**：`[{id,type,name,desc,price,icon,owned}]`，`type` 为 `skin` 或 `frame` |
+| 购买 | `POST /shop/buy` | `{itemId: number}` | `{coins, owned:[itemId...]}`；已拥有 409 `already_owned`；金币不足 400 `insufficient_coins` |
+| 活动页 | `GET /events` | — | `data` 为**数组**：`[{id,title,desc,startAt,endAt,rule,progress,target,reward,rewardType,claimed}]`；`rule` 为 `play_matches` 或 `wins` |
+| 领奖 | `POST /events/:id/claim` | — | `{reward, coins}`；未达成 400 `not_completed`；已领 409 `already_claimed` |
+
+`user` 对象（`/me`、登录/注册、`/me/profile` 返回同一结构）：
+```json
+{"id":1,"username":"dream","nickname":"Dream","avatar":"avatar_1","coins":100,"level":1,"exp":0,"wins":0,"matches":0,"createdAt":"2026-12-24T01:00:00.000Z"}
+```
+
+### 3.3 P1 客户端约定
+- token 存 `PlayerPrefs`（键 `sweet_token`）；启动动画（约 2.6 秒）结束后：有 token → `GET /me`，成功进大厅；401/失败清 token 进登录页。
+- 登录/注册成功保存返回的 `token` 与 `user` 并进大厅；进大厅后建议再 `GET /me` 刷新金币与等级。
+- **服务端没有点券/优惠券字段**：v3 设计稿里的「点券」P1 不展示（或显示 0 占位）。
+- **没有面向用户的公告接口**：大厅公告条只显示 `GET /config` 的 `notice`；`/announcements` 仅管理后台使用。
+- 头像资源：服务端只返回 `avatar_1`..`avatar_9` 字符串，客户端用昵称首字 + 渐变圆底绘制，无需图片资源。
+- 模式页：`/config.modes` 里 `hide` 尚未启用（P2 服务端会启用 hide、关闭 snake），P1 模式页用静态占位（躲猫猫「开发中」、其余「敬请期待」），不调用 `queue.join`、不连 WS。
+- 版本号显示取 `Application.version`（= 构建时写入的 `client/VERSION` = `1.1.0`）。
+- 网络实现：`UnityWebRequest`；`JsonUtility` 不能解析顶层数组，`/shop`、`/events` 需要把原始响应里的 `data` 数组重新包成 `{"items":[...]}` 再解析。
+- 签到按北京时间计算，客户端只展示服务端返回的 `streak/todayIndex/days/reward`，不本地推算。
+- 预留（P2 再做）：WS `wss://game.aiyz.cloud/game-ws?token=`，躲猫猫 `queue.join {mode:"hide"}`、`room.state`、`result` 等，协议在 hide 恢复后写入本文件后面章节。
