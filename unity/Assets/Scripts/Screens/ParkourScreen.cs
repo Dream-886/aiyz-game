@@ -22,7 +22,7 @@ namespace SweetOnline {
             const float TimeLimit = 60f;                           // 一局 60 秒
             const float SpawnAhead = 55f;                          // 向前生成距离（z = PlayerZ + 55）
             const float Despawn = -16f;                            // 滚过该 z 后回收
-            const int DecorGap = 9f;                               // 路旁装饰间隔（米）
+            const float DecorGap = 9f;                             // 路旁装饰间隔（米）
 
             // ---- 引用 ----
             RectTransform ui; Camera cam; Transform worldRoot;
