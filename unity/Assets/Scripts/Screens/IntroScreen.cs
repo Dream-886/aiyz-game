@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 namespace SweetOnline {
-    /// <summary> 启动动画：品牌字 + 副标题 + 进度条，约 2.6 秒后自动判定登录态。 </summary>
+    /// <summary> 启动动画：蛋仔吉祥物 + 贴纸标题 + 进度条，约 2.6 秒后自动判定登录态。蛋仔糖果风。 </summary>
     public static class IntroScreen {
         static bool registered;
 
@@ -16,40 +16,40 @@ namespace SweetOnline {
 
         static void Build(RectTransform root) {
             var app = App.Instance;
-            float W = App.W, cx = W / 2f;
+            float W = App.W, H = App.H, cx = W / 2f;
 
-            // 背景装饰：中心大圆 + 细环
-            UiKit.Circle(root, cx - 330f, 360f - 330f, 660f, Theme.WithAlpha(Theme.Panel, 0.9f), Theme.WithAlpha(Theme.Line, 0.45f), 2);
-            UiKit.Circle(root, cx - 170f, 360f - 170f, 340f, Theme.WithAlpha(Theme.PanelRaised, 0.9f), Theme.Gold, 3);
+            UiKit.CandyBackground(root, Theme.Sky1, Theme.Sky2);
 
-            var logo = UiKit.Label(root, "♡", cx - 80f, 360f - 90f, 160f, 180f, 120, Theme.GoldBright, TextAnchor.MiddleCenter, true);
-            logo.raycastTarget = false;
+            // 中间蛋仔舞台
+            UiKit.Circle(root, cx - 210f, 330f, 420f, Theme.WithAlpha(Color.white, 0.55f), Color.clear, 0);
+            UiKit.EggMascot(root, cx - 250f, 196f, 120f, 140f, Theme.Pink, false);
+            UiKit.EggMascot(root, cx + 130f, 180f, 130f, 150f, Theme.Blue, false);
+            var bigEgg = UiKit.EggMascot(root, cx - 135f, 70f, 270f, 310f, Theme.Yellow, true);
 
-            var title = UiKit.Label(root, "甜蜜联机", cx - 500f, 250f, 1000f, 110f, 84, Theme.GoldBright, TextAnchor.MiddleCenter, true);
-            var sub = UiKit.Label(root, "SweetLink · 两个人一起玩，一起制造回忆", cx - 500f, 372f, 1000f, 40f, 24, Theme.InkSecondary, TextAnchor.MiddleCenter);
+            var title = UiKit.Sticker(root, "甜蜜联机", cx - 400f, 392f, 800f, 120f, 92, Theme.Pink2, Color.white, 6);
+            var sub = UiKit.Label(root, "SweetLink · 两个人一起玩，一起制造回忆", cx - 400f, 520f, 800f, 36f, 24, Theme.Ink, TextAnchor.MiddleCenter, true);
 
             // 进度条
-            var track = UiKit.Panel(root, cx - 200f, 486f, 400f, 10f, Theme.PanelRaised, Theme.Line, 5, 1);
-            const float trackW = 400f;
-            var bar = UiKit.Image(track.transform, "Bar", 2f, 2f, 0f, 6f, Theme.Gold);
-            UiKit.Label(root, "v" + Application.version, cx - 100f, 676f - 40f, 200f, 28f, 16, Theme.InkTertiary, TextAnchor.MiddleCenter);
+            var track = UiKit.Panel(root, cx - 220f, 584f, 440f, 18f, Color.white, Color.white, 9, 2);
+            const float trackW = 440f;
+            var bar = UiKit.Panel(track.transform, 3f, 3f, 4f, 12f, Theme.Yellow, Theme.Yellow, 6, 0);
+            UiKit.Label(root, "v" + Application.version, cx - 100f, H - 44f, 200f, 28f, 16, Theme.InkSecondary, TextAnchor.MiddleCenter, true);
 
-            // 进度条动画（aria: 用缩放/宽度模拟）
-            app.StartCoroutine(Animate(app, title, sub, logo, bar, trackW - 4f));
+            app.StartCoroutine(Animate(app, title, sub, bigEgg, bar, trackW - 6f));
             app.StartCoroutine(AfterIntro(app));
         }
 
-        static IEnumerator Animate(App app, Text title, Text sub, Text logo, UnityEngine.UI.Image bar, float fullWidth) {
+        static IEnumerator Animate(App app, Text title, Text sub, RectTransform egg, UnityEngine.UI.Image bar, float fullWidth) {
             float dur = 2.4f, t = 0f;
             int lastPct = -1;
             while (t < dur && app != null && title != null && bar != null) {
                 t += Time.deltaTime;
                 float p = Mathf.Clamp01(t / dur);
                 float eased = 1f - Mathf.Pow(1f - p, 2.2f);
-                bar.rectTransform.sizeDelta = new Vector2(fullWidth * eased, 6f);
-                float a = Mathf.Clamp01(t / 0.35f) * (0.75f + 0.25f * Mathf.Sin(t * 3.2f));
-                title.color = new Color(Theme.GoldBright.r, Theme.GoldBright.g, Theme.GoldBright.b, a);
-                logo.rectTransform.localScale = Vector3.one * (1f + 0.06f * Mathf.Sin(t * 3.2f));
+                bar.rectTransform.sizeDelta = new Vector2(Mathf.Max(4f, fullWidth * eased), 12f);
+                float a = Mathf.Clamp01(t / 0.35f) * (0.8f + 0.2f * Mathf.Sin(t * 3.2f));
+                title.color = new Color(Theme.Pink2.r, Theme.Pink2.g, Theme.Pink2.b, a);
+                if (egg != null) egg.localScale = Vector3.one * (1f + 0.04f * Mathf.Sin(t * 4.2f));
                 int pct = Mathf.FloorToInt(p * 100f);
                 if (pct != lastPct) {
                     lastPct = pct;
@@ -57,7 +57,7 @@ namespace SweetOnline {
                 }
                 yield return null;
             }
-            if (bar != null) bar.rectTransform.sizeDelta = new Vector2(fullWidth, 6f);
+            if (bar != null) bar.rectTransform.sizeDelta = new Vector2(fullWidth, 12f);
         }
 
         static IEnumerator AfterIntro(App app) {

@@ -64,6 +64,8 @@ namespace SweetOnline {
             ShopScreen.Register();
             EventsScreen.Register();
             ModeScreen.Register();
+            CharacterScreen.Register();
+            GameScreen.Register();
             Show("Intro");
         }
 
@@ -91,7 +93,8 @@ namespace SweetOnline {
         public string Current { get { return current; } }
 
         RectTransform MakeRoot() {
-            var rt = UiKit.Root(canvas.transform, "Screen_" + current, Theme.Background);
+            // 根节点保持透明：2D 页面自己画糖果背景，角色/对局页要透出后面的 3D 世界
+            var rt = UiKit.Root(canvas.transform, "Screen_" + current, Color.clear);
             screen = rt;
             return rt;
         }

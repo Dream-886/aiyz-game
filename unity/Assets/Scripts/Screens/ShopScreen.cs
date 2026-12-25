@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 namespace SweetOnline {
-    /// <summary> 商城：GET /shop（data 为顶层数组，需 WrapArray 后解析），POST /shop/buy {itemId}。 </summary>
+    /// <summary> 商城（蛋仔糖果风）：GET /shop（data 为顶层数组，需 WrapArray 后解析），POST /shop/buy {itemId}。 </summary>
     public static class ShopScreen {
         static bool registered;
 
@@ -17,12 +17,12 @@ namespace SweetOnline {
         static void Build(RectTransform root) {
             float W = App.W, L = App.Left, R = App.Right;
             UserData user = Store.User;
+
+            UiKit.CandyBackground(root, Theme.SkyTop, Theme.SkyBottom);
             Text coinLabel = UI.Header(root, "商城", user == null ? "0" : user.coins.ToString(), () => App.Instance.Show("Lobby"));
 
-            var grid = UiKit.Node(root, "ShopGrid", L, 100f, W - L - R, 580f);
+            var grid = UiKit.Node(root, "ShopGrid", L, 92f, W - L - R, 590f);
             var state = UI.State(root, "加载中…");
-            state.rectTransform.anchoredPosition = new Vector2(L, -340f);
-            state.rectTransform.sizeDelta = new Vector2(W - L - R, 60f);
             App.Instance.StartCoroutine(Load(grid, state, coinLabel));
         }
 
@@ -49,37 +49,41 @@ namespace SweetOnline {
 
         static void Render(RectTransform grid, ShopItem[] items, Text state, Text coinLabel) {
             for (int i = grid.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(grid.GetChild(i).gameObject);
-            float totalW = grid.sizeDelta.x, gap = 18f;
-            int cols = 4;
-            float cw = (totalW - gap * (cols - 1)) / cols, ch = 252f;
+            float totalW = grid.sizeDelta.x, gap = 14f;
+            int cols = items.Length <= 4 ? Mathf.Max(1, items.Length) : 4;
+            float cw = (totalW - gap * (cols - 1)) / cols, ch = 262f;
             float gridH = 0f;
             for (int i = 0; i < items.Length; i++) {
                 ShopItem item = items[i];
                 int col = i % cols, row = i / cols;
                 float x = col * (cw + gap), y = row * (ch + gap);
                 gridH = y + ch;
-                var card = UiKit.Panel(grid, x, y, cw, ch, Theme.WithAlpha(Theme.Panel, 0.95f), item.owned ? Theme.WithAlpha(Theme.Teal, 0.6f) : Theme.Line, 22, 2);
-
-                // 图标：按类型画圆标 + 文字标识
                 bool skin = item.type == "skin";
-                UiKit.Circle(card.transform, 22f, 20f, 84f, skin ? Theme.Gold : Theme.PanelRaised, skin ? Theme.GoldBright : Theme.Teal, 3);
-                UiKit.Label(card.transform, skin ? "皮" : "框", 22f, 20f, 84f, 84f, 36, skin ? Theme.Background : Theme.Teal, TextAnchor.MiddleCenter, true);
-                var typeTag = UiKit.Panel(card.transform, 118f, 22f, 76f, 28f, Theme.PanelRaised, Theme.Line, 14, 1);
-                UiKit.LabelStretch(typeTag.transform, skin ? "皮肤" : "头像框", 14, Theme.InkSecondary, TextAnchor.MiddleCenter);
-
-                UiKit.Label(card.transform, item.name ?? "未命名", 118f, 54f, cw - 132f, 38f, 24, Theme.Ink, TextAnchor.MiddleLeft, true);
-                UiKit.Label(card.transform, item.desc ?? "", 22f, 108f, cw - 44f, 60f, 16, Theme.InkSecondary, TextAnchor.UpperLeft);
-
-                // 价格
-                UiKit.Circle(card.transform, 22f, 190f, 30f, Theme.Gold, Theme.GoldLight, 2);
-                UiKit.Label(card.transform, "金", 22f, 190f, 30f, 30f, 16, Theme.Background, TextAnchor.MiddleCenter, true);
-                UiKit.Label(card.transform, item.price.ToString(), 60f, 186f, 100f, 38f, 24, Theme.GoldBright, TextAnchor.MiddleLeft, true);
-
-                Button buy = null;
+                var card = UiKit.Card(grid, x, y, cw, ch, 24);
                 if (item.owned) {
-                    UiKit.Button(card.transform, "已拥有", cw - 140f, 186f, 118f, 44f, null, false, 18).interactable = false;
+                    card.sprite = UiKit.Rounded(64, 24, Color.white, Theme.Mint, 5);
+                    card.type = UnityEngine.UI.Image.Type.Sliced;
+                }
+
+                // 顶部图标区
+                float iconD = 72f;
+                UiKit.Circle(card.transform, (cw - iconD) / 2f, 18f, iconD, skin ? Theme.WithAlpha(Theme.Yellow, 0.5f) : Theme.WithAlpha(Theme.Mint, 0.4f), Color.white, 3);
+                UiKit.Label(card.transform, skin ? "皮" : "框", (cw - iconD) / 2f, 18f, iconD, iconD, 32, skin ? Theme.AmberDeep : Theme.Hex("12815c"), TextAnchor.MiddleCenter, true);
+                UiKit.Pill(card.transform, cw - 76f, 12f, 62f, 26f, skin ? "皮肤" : "头像框", Theme.Cream, Theme.InkSecondary, 13);
+
+                UiKit.Label(card.transform, item.name ?? "未命名", 16f, 102f, cw - 32f, 30f, 21, Theme.Ink, TextAnchor.MiddleCenter, true);
+                UiKit.Label(card.transform, item.desc ?? "", 18f, 136f, cw - 36f, 40f, 14, Theme.InkSecondary, TextAnchor.UpperCenter);
+
+                // 价格胶囊
+                var pricePill = UiKit.Panel(card.transform, 20f, 188f, 118f, 40f, Theme.Cream, Theme.Line, 20, 2);
+                UiKit.Circle(pricePill.transform, 8f, 7f, 26f, Theme.Yellow, Color.white, 2);
+                UiKit.Label(pricePill.transform, "金", 8f, 7f, 26f, 26f, 14, Theme.AmberDeep, TextAnchor.MiddleCenter, true);
+                UiKit.Label(pricePill.transform, item.price.ToString(), 42f, 0f, 72f, 40f, 20, Theme.Pink2, TextAnchor.MiddleLeft, true);
+
+                if (item.owned) {
+                    UiKit.Button(card.transform, "已拥有", cw - 132f, 186f, 112f, 44f, null, false, 17).interactable = false;
                 } else {
-                    buy = UiKit.Button(card.transform, "购买", cw - 140f, 186f, 118f, 44f, null, true, 18);
+                    Button buy = UiKit.CandyButton(card.transform, "购买", cw - 132f, 186f, 112f, 44f, null, Theme.Yellow, Theme.YellowShade, Theme.AmberDeep, 18);
                     ShopItem captured = item;
                     buy.onClick.AddListener(() => App.Instance.StartCoroutine(Buy(captured, buy, grid, state, coinLabel)));
                 }
@@ -111,7 +115,10 @@ namespace SweetOnline {
             ApiResult me = null;
             yield return Net.Get("/me", r => me = r);
             if (me != null && me.Success) {
-                try { UserData u = JsonUtility.FromJson<UserData>(me.Data); if (u != null) Store.SetUser(u); } catch (Exception) { }
+                try {
+                    UserData u = JsonUtility.FromJson<UserData>(me.Data);
+                    if (u != null) Store.SetUser(u);
+                } catch (Exception) { }
             }
             ApiResult shop = null;
             yield return Net.Get("/shop", r => shop = r);

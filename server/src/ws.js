@@ -3,8 +3,10 @@ import { WebSocketServer } from 'ws';
 import { userByToken, addCoins } from './auth.js';
 import { q, tx } from './db.js';
 import { SnakeGame } from './games/snake.js';
+import { HideRoom } from './hideRoom.js';
 
 const MODES = {
+  hide: { name: '躲猫猫', minPlayers: 2, maxPlayers: 8 },
   snake: { name: '贪吃蛇', minPlayers: 2, maxPlayers: 4 },
 };
 const RANK_COINS = { 1: 40, 2: 25, 3: 15, 4: 10 };
@@ -129,6 +131,12 @@ export class Hub {
         return;
       }
 
+      case 'action': {
+        const room = roomOfUser();
+        if (room) room.onInput(user.id, msg);
+        return;
+      }
+
       default:
         send(ws, { t: 'error', code: 'bad_message', message: '未知消息' });
     }
@@ -169,7 +177,8 @@ export class Hub {
       if (!queue.length) this.queues.delete(mode);
       const roomId = 'r-' + crypto.randomBytes(4).toString('hex');
       const seed = crypto.randomInt(1, 2 ** 31 - 1);
-      const room = new Room(this, { roomId, mode, seed, entries, minPlayers: conf.minPlayers });
+      const RoomClass = mode === 'hide' ? HideRoom : Room;
+      const room = new RoomClass(this, { roomId, mode, seed, entries, minPlayers: conf.minPlayers });
       this.rooms.set(roomId, room);
       room.start();
       queue = this.queues.get(mode) || [];

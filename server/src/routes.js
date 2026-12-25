@@ -66,8 +66,8 @@ export function makeApiRouter(hub) {
   r.get('/config', wrapAsync(async (req, res) => {
     const cfg = await getConfigMap();
     const modes = [
-      { id: 'snake', name: '贪吃蛇', enabled: true, players: 4 },
-      { id: 'hide', name: '躲猫猫', enabled: false, players: 8 },
+      { id: 'hide', name: '躲猫猫', enabled: true, players: 8 },
+      { id: 'snake', name: '贪吃蛇', enabled: false, players: 4 },
       { id: 'gun', name: '枪战', enabled: false, players: 8 },
       { id: 'parkour', name: '酷跑', enabled: false, players: 4 },
       { id: 'stage', name: '闯关', enabled: false, players: 4 },

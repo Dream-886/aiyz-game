@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace SweetOnline {
-    /// <summary> 代码生成 UI 的小工具集：所有坐标以 1566x720 横屏参考分辨率布局。 </summary>
+    /// <summary> 代码生成 UI 的小工具集：所有坐标以 1566x720 横屏参考分辨率布局。蛋仔派对糖果风。 </summary>
     public static class UiKit {
         const int RefW = 1566, RefH = 720;
 
@@ -192,6 +192,124 @@ namespace SweetOnline {
             return image;
         }
 
+        // ---------- 蛋仔糖果风组件 ----------
+
+        /// <summary> 全屏糖果渐变背景 + 云朵/彩点装饰。top 为屏幕上边颜色。 </summary>
+        public static void CandyBackground(RectTransform root, Color top, Color bottom) {
+            var bg = ImageFill(root, Tex.VerticalGradient(top, bottom), Color.white);
+            bg.gameObject.name = "CandyBg";
+            // 柔和云朵
+            Circle(root, -120f, 430f, 340f, Theme.WithAlpha(Color.white, 0.55f), Color.clear, 0);
+            Circle(root, 60f, 500f, 250f, Theme.WithAlpha(Color.white, 0.5f), Color.clear, 0);
+            Circle(root, 1180f, -110f, 420f, Theme.WithAlpha(Color.white, 0.45f), Color.clear, 0);
+            Circle(root, 1000f, -40f, 240f, Theme.WithAlpha(Color.white, 0.4f), Color.clear, 0);
+            // 彩色糖点
+            Circle(root, 150f, 96f, 22f, Theme.WithAlpha(Theme.Pink, 0.35f), Color.clear, 0);
+            Circle(root, 460f, 44f, 14f, Theme.WithAlpha(Theme.Yellow, 0.75f), Color.clear, 0);
+            Circle(root, 900f, 70f, 18f, Theme.WithAlpha(Theme.Blue, 0.4f), Color.clear, 0);
+            Circle(root, 1380f, 150f, 26f, Theme.WithAlpha(Theme.Mint, 0.45f), Color.clear, 0);
+            Circle(root, 1460f, 560f, 16f, Theme.WithAlpha(Theme.Purple, 0.35f), Color.clear, 0);
+            Circle(root, 700f, 660f, 20f, Theme.WithAlpha(Theme.Pink, 0.25f), Color.clear, 0);
+        }
+
+        /// <summary> 白色圆角卡片 + 柔和底部投影（不设 raycastTarget，卡片内可放按钮）。 </summary>
+        public static Image Card(Transform parent, float x, float y, float w, float h, int radius = 30) {
+            var shadow = Panel(parent, x, y + 6f, w, h, Theme.CardShadow, Color.clear, radius, 0);
+            shadow.name = "CardShadow";
+            shadow.raycastTarget = false;
+            var card = Panel(parent, x, y, w, h, Color.white, Color.white, radius, 3);
+            card.name = "Card";
+            return card;
+        }
+
+        /// <summary> 贴纸式标题：粗体 + 白色厚描边 + 轻投影，像印在画面上的贴纸字。 </summary>
+        public static Text Sticker(Transform parent, string text, float x, float y, float w, float h, int size, Color fill, Color outline, int outlineWidth = 4, TextAnchor align = TextAnchor.MiddleCenter) {
+            var label = Label(parent, text, x, y, w, h, size, fill, align, true);
+            var o = label.gameObject.AddComponent<Outline>();
+            o.effectColor = outline;
+            o.effectDistance = new Vector2(outlineWidth, -outlineWidth);
+            o.useGraphicAlpha = true;
+            var sh = label.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(0.35f, 0.2f, 0.3f, 0.22f);
+            sh.effectDistance = new Vector2(0f, -outlineWidth - 2f);
+            label.raycastTarget = false;
+            return label;
+        }
+
+        /// <summary> 小胶囊（白色半透明底 + 文字）。 </summary>
+        public static Image Pill(Transform parent, float x, float y, float w, float h, string text, Color fill, Color ink, int fontSize = 16) {
+            var p = Panel(parent, x, y, w, h, fill, Color.white, Mathf.RoundToInt(h * 0.5f), 2);
+            LabelStretch(p.transform, text, fontSize, ink, TextAnchor.MiddleCenter, true);
+            return p;
+        }
+
+        /// <summary> 糖果大按钮：圆角胶囊 + 白描边 + 底部厚阴影。返回的 Button 在正面（targetGraphic 为正面图）。 </summary>
+        public static Button CandyButton(Transform parent, string text, float x, float y, float w, float h, Action click, Color fill, Color shade, Color ink, int fontSize, Color? border = null) {
+            var holder = Node(parent, "Button_" + text, x, y, w, h);
+            int radius = Mathf.Min(44, Mathf.RoundToInt(h * 0.5f));
+            var baseShadow = Panel(holder, 0f, 6f, w, h, shade, shade, radius, 0);
+            baseShadow.raycastTarget = false;
+            var face = Panel(holder, 0f, 0f, w, h, fill, border ?? Color.white, radius, 3);
+            face.raycastTarget = true;
+            face.gameObject.name = "ButtonFace_" + text;
+            var button = face.gameObject.AddComponent<Button>();
+            button.targetGraphic = face;
+            var colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(0.95f, 0.95f, 0.95f, 1f);
+            colors.pressedColor = new Color(0.78f, 0.78f, 0.78f, 1f);
+            colors.disabledColor = new Color(0.72f, 0.72f, 0.72f, 0.65f);
+            colors.fadeDuration = 0.06f;
+            button.colors = colors;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            if (click != null) button.onClick.AddListener(() => click());
+            var label = LabelStretch(face.transform, text, fontSize, ink, TextAnchor.MiddleCenter, true);
+            var sh = label.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(1f, 1f, 1f, 0.35f);
+            sh.effectDistance = new Vector2(0f, -2f);
+            label.raycastTarget = false;
+            return button;
+        }
+
+        /// <summary> 2D 蛋仔吉祥物：蛋形身体 + 眼睛/腮红/嘴 + 可选蝴蝶结。 </summary>
+        public static RectTransform EggMascot(Transform parent, float x, float y, float w, float h, Color body, bool bow = true) {
+            var egg = Node(parent, "EggMascot", x, y, w, h);
+            var bodyImg = Image(egg, "EggBody", 0f, 0f, w, h, Color.white);
+            bodyImg.sprite = Tex.Egg(body, Color.white);
+            bodyImg.type = UnityEngine.UI.Image.Type.Simple;
+            // 眼睛
+            float eyeW = w * 0.15f, eyeH = h * 0.19f;
+            float eyeY = h * 0.34f;
+            float eyeLX = w * 0.27f, eyeRX = w * 0.58f;
+            var eL = Image(egg, "EyeL", eyeLX, eyeY, eyeW, eyeH, Color.white);
+            eL.sprite = Rounded(32, 16, Color.white, Color.clear, 0);
+            var eR = Image(egg, "EyeR", eyeRX, eyeY, eyeW, eyeH, Color.white);
+            eR.sprite = Rounded(32, 16, Color.white, Color.clear, 0);
+            var pL = Image(egg, "PupilL", eyeLX + eyeW * 0.34f, eyeY + eyeH * 0.36f, eyeW * 0.5f, eyeH * 0.52f, Theme.Ink);
+            pL.sprite = Rounded(16, 8, Theme.Ink, Color.clear, 0);
+            var pR = Image(egg, "PupilR", eyeRX + eyeW * 0.34f, eyeY + eyeH * 0.36f, eyeW * 0.5f, eyeH * 0.52f, Theme.Ink);
+            pR.sprite = Rounded(16, 8, Theme.Ink, Color.clear, 0);
+            var hL = Circle(egg, eyeLX + eyeW * 0.4f, eyeY + eyeH * 0.42f, eyeW * 0.2f, Color.white, Color.clear, 0);
+            hL.raycastTarget = false;
+            var hR = Circle(egg, eyeRX + eyeW * 0.4f, eyeY + eyeH * 0.42f, eyeW * 0.2f, Color.white, Color.clear, 0);
+            hR.raycastTarget = false;
+            // 腮红
+            Circle(egg, w * 0.12f, h * 0.53f, w * 0.17f, new Color(1f, 0.45f, 0.58f, 0.55f), Color.clear, 0);
+            Circle(egg, w * 0.72f, h * 0.53f, w * 0.17f, new Color(1f, 0.45f, 0.58f, 0.55f), Color.clear, 0);
+            // 嘴
+            var mouth = Image(egg, "Mouth", w * 0.44f, h * 0.53f, w * 0.12f, h * 0.05f, Theme.Hex("e0566e"));
+            mouth.sprite = Rounded(16, 8, Theme.Hex("e0566e"), Color.clear, 0);
+            if (bow) {
+                float bw = w * 0.24f;
+                float by = h * 0.04f;
+                float bx = w * 0.60f;
+                Circle(egg, bx, by, bw, Theme.Pink2, Color.white, 2);
+                Circle(egg, bx + bw * 0.62f, by, bw, Theme.Pink2, Color.white, 2);
+                Circle(egg, bx + bw * 0.36f, by + bw * 0.18f, bw * 0.56f, Theme.Pink, Color.white, 2);
+            }
+            return egg;
+        }
+
         // ---------- 文本 ----------
 
         public static Text Label(Transform parent, string text, float x, float y, float w, float h, int size, Color color, TextAnchor align = TextAnchor.MiddleLeft, bool bold = false) {
@@ -227,25 +345,8 @@ namespace SweetOnline {
         // ---------- 交互控件 ----------
 
         public static Button Button(Transform parent, string text, float x, float y, float w, float h, Action click, bool primary = true, int fontSize = 24) {
-            Color fill = primary ? Theme.Gold : Theme.PanelRaised;
-            Color border = primary ? Theme.GoldBright : Theme.Line;
-            var image = Panel(parent, x, y, w, h, fill, border, Mathf.Min(16, Mathf.RoundToInt(h * 0.3f)), 2);
-            image.raycastTarget = true;
-            image.gameObject.name = "Button_" + text;
-            var button = image.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            var colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(0.92f, 0.92f, 0.92f, 1f);
-            colors.pressedColor = new Color(0.72f, 0.72f, 0.72f, 1f);
-            colors.disabledColor = new Color(0.5f, 0.5f, 0.5f, 0.6f);
-            colors.fadeDuration = 0.06f;
-            button.colors = colors;
-            button.navigation = new Navigation { mode = Navigation.Mode.None };
-            if (click != null) button.onClick.AddListener(() => click());
-            var label = LabelStretch(image.transform, text, fontSize, primary ? Theme.Background : Theme.Ink, TextAnchor.MiddleCenter, true);
-            label.raycastTarget = false;
-            return button;
+            if (primary) return CandyButton(parent, text, x, y, w, h, click, Theme.Yellow, Theme.YellowShade, Theme.AmberDeep, fontSize);
+            return CandyButton(parent, text, x, y, w, h, click, Color.white, Theme.Hex("c9d9ec"), Theme.Pink2, fontSize, Color.white);
         }
 
         public static Button TextButton(Transform parent, string text, float x, float y, float w, float h, Action click, int fontSize = 18, Color? color = null) {
@@ -263,12 +364,12 @@ namespace SweetOnline {
             button.colors = colors;
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             if (click != null) button.onClick.AddListener(() => click());
-            LabelStretch(go, text, fontSize, color ?? Theme.GoldLight, TextAnchor.MiddleCenter);
+            LabelStretch(go, text, fontSize, color ?? Theme.Pink2, TextAnchor.MiddleCenter, true);
             return button;
         }
 
         public static InputField Input(Transform parent, string placeholder, float x, float y, float w, float h, bool password = false, int maxLength = 32, int fontSize = 22) {
-            var image = Panel(parent, x, y, w, h, Theme.PanelRaised, Theme.Line, 14, 1);
+            var image = Panel(parent, x, y, w, h, Theme.Cream, Theme.Line, 20, 2);
             image.raycastTarget = true;
             image.gameObject.name = "Input_" + placeholder;
             var field = image.gameObject.AddComponent<InputField>();
@@ -284,7 +385,7 @@ namespace SweetOnline {
 
             var textRt = Node(image.transform, "Text", 0f, 0f, 0f, 0f);
             textRt.anchorMin = new Vector2(0f, 0f); textRt.anchorMax = new Vector2(1f, 1f);
-            textRt.offsetMin = new Vector2(16f, 0f); textRt.offsetMax = new Vector2(-16f, 0f);
+            textRt.offsetMin = new Vector2(20f, 0f); textRt.offsetMax = new Vector2(-20f, 0f);
             textRt.pivot = new Vector2(0.5f, 0.5f);
             var text = textRt.gameObject.AddComponent<Text>();
             text.font = Theme.Regular;
@@ -298,7 +399,7 @@ namespace SweetOnline {
 
             var hintRt = Node(image.transform, "Placeholder", 0f, 0f, 0f, 0f);
             hintRt.anchorMin = new Vector2(0f, 0f); hintRt.anchorMax = new Vector2(1f, 1f);
-            hintRt.offsetMin = new Vector2(16f, 0f); hintRt.offsetMax = new Vector2(-16f, 0f);
+            hintRt.offsetMin = new Vector2(20f, 0f); hintRt.offsetMax = new Vector2(-20f, 0f);
             hintRt.pivot = new Vector2(0.5f, 0.5f);
             var hint = hintRt.gameObject.AddComponent<Text>();
             hint.font = Theme.Regular;
@@ -316,17 +417,17 @@ namespace SweetOnline {
             field.contentType = password ? InputField.ContentType.Password : InputField.ContentType.Standard;
             field.characterLimit = maxLength;
             field.customCaretColor = true;
-            field.caretColor = Theme.GoldBright;
-            field.selectionColor = Theme.WithAlpha(Theme.Gold, 0.35f);
+            field.caretColor = Theme.Pink2;
+            field.selectionColor = Theme.WithAlpha(Theme.Pink, 0.3f);
             field.text = "";
             return field;
         }
 
         public static string InputText(InputField field) { return field == null || field.text == null ? "" : field.text; }
 
-        /// <summary> 头像圆底 + 昵称首字（服务端无头像图片，按约定用首字+渐变绘制）。 </summary>
+        /// <summary> 头像圆底 + 昵称首字（服务端无头像图片，按约定用首字+糖果色绘制）。 </summary>
         public static Image Avatar(Transform parent, float x, float y, float d, UserData user, Color border, int borderWidth = 2) {
-            var colors = new[] { Theme.Gold, Theme.Hex("d9a45a"), Theme.Teal, Theme.Hex("c98c6a"), Theme.GoldLight, Theme.Hex("e0b36b"), Theme.Hex("7fd6c8"), Theme.Hex("d4a16d"), Theme.Hex("bfa36a") };
+            var colors = new[] { Theme.Pink, Theme.Yellow, Theme.Blue, Theme.Mint, Theme.Purple, Theme.Orange, Theme.Pink2, Theme.Hex("6bc0ff"), Theme.Hex("ffb84d") };
             int idx = 0;
             if (user != null && !string.IsNullOrEmpty(user.avatar)) {
                 int.TryParse(user.avatar.Replace("avatar_", ""), out idx);
@@ -336,14 +437,17 @@ namespace SweetOnline {
             var circle = Circle(parent, x, y, d, fill, border, borderWidth);
             string nick = user == null ? "?" : (string.IsNullOrEmpty(user.nickname) ? user.username : user.nickname);
             string ch = string.IsNullOrEmpty(nick) ? "?" : nick.Substring(0, 1).ToUpper();
-            var label = LabelStretch(circle.transform, ch, Mathf.RoundToInt(d * 0.46f), Theme.Background, TextAnchor.MiddleCenter, true);
+            var label = LabelStretch(circle.transform, ch, Mathf.RoundToInt(d * 0.46f), Color.white, TextAnchor.MiddleCenter, true);
+            var sh = label.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(0.3f, 0.1f, 0.2f, 0.25f);
+            sh.effectDistance = new Vector2(0f, -2f);
             return circle;
         }
 
         /// <summary> 在面板内画标题条：自定义标题 + 关闭按钮。返回关闭按钮。 </summary>
         public static Button Sheet(Transform parent, string title, string subtitle, float x, float y, float w, float h, Action onClose) {
-            var panel = Panel(parent, x, y, w, h, Theme.WithAlpha(Theme.Panel, 0.97f), Theme.Line, 26, 2);
-            Label(panel.transform, title, 40f, 26f, w - 240f, 48f, 32, Theme.GoldBright, TextAnchor.MiddleLeft, true);
+            var panel = Card(parent, x, y, w, h, 26);
+            Label(panel.transform, title, 40f, 26f, w - 240f, 48f, 32, Theme.Pink2, TextAnchor.MiddleLeft, true);
             if (!string.IsNullOrEmpty(subtitle)) {
                 Label(panel.transform, subtitle, 40f, 72f, w - 240f, 28f, 18, Theme.InkSecondary);
             }

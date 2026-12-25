@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 namespace SweetOnline {
-    /// <summary> 登录 / 注册页。左：品牌展示；右：表单卡片。登录/注册超时 25 秒。 </summary>
+    /// <summary> 登录 / 注册页（蛋仔糖果风）：左品牌 + 蛋仔吉祥物；右白色圆角登录卡。登录/注册超时 25 秒。 </summary>
     public static class LoginScreen {
         static bool registered;
         static bool registerMode;
@@ -17,53 +17,69 @@ namespace SweetOnline {
         }
 
         static void Build(RectTransform root) {
-            float W = App.W, H = App.H;
-            // 全屏手游背景：深海蓝底 + 金色光晕，避免网页式白卡堆叠。
-            UiKit.Image(root, "DeepBg", 0f, 0f, W, H, Theme.Background);
-            var glow = UiKit.Image(root, "GoldGlow", 80f, 80f, 760f, 560f, Theme.WithAlpha(Theme.Gold, 0.12f));
-            glow.sprite = Tex.Glow; glow.type = UnityEngine.UI.Image.Type.Simple;
-            var shade = UiKit.Image(root, "Shade", 0f, 0f, W, H, Theme.WithAlpha(Theme.Background, 0.25f));
+            float W = App.W, H = App.H, L = App.Left, R = App.Right;
 
-            // 左侧品牌区，像游戏启动页而不是说明文档。
-            float lx = App.Left + 56f;
-            UiKit.Label(root, "SWEETLINK", lx, 58f, 300f, 28f, 16, Theme.Gold, TextAnchor.MiddleLeft, true);
-            UiKit.Circle(root, lx, 142f, 112f, Theme.Gold, Theme.GoldBright, 3);
-            UiKit.Label(root, "♡", lx, 142f, 112f, 112f, 68, Theme.Background, TextAnchor.MiddleCenter, true);
-            UiKit.Label(root, "甜蜜联机", lx, 286f, 610f, 82f, 62, Theme.GoldBright, TextAnchor.MiddleLeft, true);
-            UiKit.Label(root, "两个人一起玩，一起制造回忆", lx + 4f, 372f, 520f, 34f, 22, Theme.Ink);
-            UiKit.Label(root, "躲猫猫 · 枪战 · 酷跑 · 闯关 · 迷宫解密", lx + 4f, 430f, 560f, 30f, 17, Theme.InkSecondary);
-            UiKit.Label(root, "和朋友一起进入同一个游戏世界", lx + 4f, 476f, 500f, 30f, 16, Theme.InkTertiary);
+            UiKit.CandyBackground(root, Theme.Sky1, Theme.Sky2);
 
-            // 右侧轻玻璃登录面板，紧凑、聚焦、带手游 CTA。
-            float pw = 430f, px = W - App.Right - 132f - pw;
-            UiKit.Panel(root, px, 76f, pw, registerMode ? 566f : 510f, Theme.WithAlpha(Theme.Panel, 0.94f), Theme.Line, 24, 2);
-            UiKit.Label(root, registerMode ? "创建账号" : "欢迎回来", px + 38f, 112f, pw - 76f, 48f, 34, Theme.Ink, TextAnchor.MiddleLeft, true);
-            UiKit.Label(root, registerMode ? "加入甜蜜联机，和朋友一起玩" : "登录后继续你的游戏旅程", px + 40f, 164f, pw - 80f, 28f, 17, Theme.InkSecondary);
-            float fx = px + 38f, fw = pw - 76f;
-            float y = 222f;
-            UiKit.Label(root, "账号", fx, y, fw, 22f, 15, Theme.InkTertiary);
-            var user = UiKit.Input(root, "输入账号", fx, y + 26f, fw, 58f, false, 20, 20);
+            // ---------- 左侧品牌区 ----------
+            UiKit.Pill(root, L + 4f, 62f, 148f, 42f, "SweetLink", Color.white, Theme.Pink2, 18);
+            UiKit.Sticker(root, "甜蜜联机", L - 4f, 116f, 720f, 132f, 92, Theme.Pink2, Color.white, 6, TextAnchor.MiddleLeft);
+            UiKit.Label(root, "两个人一起玩，一起制造回忆", L + 6f, 258f, 640f, 38f, 26, Theme.Ink, TextAnchor.MiddleLeft, true);
+
+            // 玩法小胶囊
+            string[] chips = { "躲猫猫", "枪战", "酷跑", "闯关", "迷宫解密" };
+            float[] chipW = { 112f, 92f, 92f, 92f, 126f };
+            float chipX = L + 4f;
+            for (int i = 0; i < chips.Length; i++) {
+                UiKit.Pill(root, chipX, 318f, chipW[i], 38f, chips[i], Theme.WithAlpha(Color.white, 0.92f), Theme.Ink, 16);
+                chipX += chipW[i] + 10f;
+            }
+
+            // 蛋仔吉祥物 + 糖果舞台
+            UiKit.Circle(root, L + 40f, 470f, 420f, Theme.WithAlpha(Color.white, 0.5f), Color.clear, 0);
+            UiKit.Circle(root, L + 130f, 540f, 260f, Theme.WithAlpha(Theme.Pink, 0.18f), Color.clear, 0);
+            UiKit.EggMascot(root, L + 90f, 424f, 190f, 220f, Theme.Yellow, true);
+            UiKit.EggMascot(root, L + 270f, 478f, 130f, 152f, Theme.Pink, false);
+            UiKit.EggMascot(root, L + 398f, 462f, 140f, 162f, Theme.Blue, false);
+
+            // ---------- 右侧白色登录卡 ----------
+            float pw = 470f, px = W - R - 96f - pw;
+            float pfh = registerMode ? 612f : 512f;
+            float py = Mathf.Max(40f, (H - pfh) / 2f - 10f);
+            var card = UiKit.Card(root, px, py, pw, pfh, 34);
+            float fx = 44f, fw = pw - 88f;
+
+            UiKit.Label(card.transform, registerMode ? "创建账号" : "欢迎回来", fx, 30f, fw, 54f, 40, Theme.Pink2, TextAnchor.MiddleLeft, true);
+            UiKit.Label(card.transform, registerMode ? "加入甜蜜联机，和朋友一起玩" : "登录后继续你的游戏旅程", fx + 2f, 86f, fw, 28f, 18, Theme.InkSecondary, TextAnchor.MiddleLeft);
+
+            float fy = 134f;
+            UiKit.Label(card.transform, "账号", fx, fy, fw, 24f, 18, Theme.InkSecondary, TextAnchor.MiddleLeft, true);
+            var user = UiKit.Input(card.transform, "输入账号", fx, fy + 28f, fw, 58f, false, 20, 20);
             if (!string.IsNullOrEmpty(lastUsername)) user.text = lastUsername;
-            y = 316f;
-            UiKit.Label(root, "密码", fx, y, fw, 22f, 15, Theme.InkTertiary);
-            var pass = UiKit.Input(root, "输入密码", fx, y + 26f, fw, 58f, true, 64, 20);
-            y = 410f;
+            fy += 102f;
+
+            UiKit.Label(card.transform, "密码", fx, fy, fw, 24f, 18, Theme.InkSecondary, TextAnchor.MiddleLeft, true);
+            var pass = UiKit.Input(card.transform, "输入密码", fx, fy + 28f, fw, 58f, true, 64, 20);
+            fy += 102f;
+
             InputField nick = null;
             if (registerMode) {
-                UiKit.Label(root, "昵称", fx, y, fw, 22f, 15, Theme.InkTertiary);
-                nick = UiKit.Input(root, "输入游戏昵称", fx, y + 26f, fw, 58f, false, 16, 20);
-                y = 492f;
+                UiKit.Label(card.transform, "昵称", fx, fy, fw, 24f, 18, Theme.InkSecondary, TextAnchor.MiddleLeft, true);
+                nick = UiKit.Input(card.transform, "输入游戏昵称", fx, fy + 28f, fw, 58f, false, 16, 20);
+                fy += 102f;
             }
-            var status = UiKit.Label(root, "", fx, y, fw, 24f, 15, Theme.GoldBright, TextAnchor.MiddleLeft);
-            float buttonY = y + 34f;
+
+            var status = UiKit.Label(card.transform, "", fx, fy + 2f, fw, 26f, 16, Theme.Pink2, TextAnchor.MiddleLeft, true);
             Button submit = null;
-            submit = UiKit.Button(root, registerMode ? "注册并进入" : "登 录", fx, buttonY, fw, 64f, () => {
+            submit = UiKit.CandyButton(card.transform, registerMode ? "注册并进入" : "开始游戏", fx, fy + 38f, fw, 72f, () => {
                 App.Instance.StartCoroutine(Submit(registerMode, user, pass, nick, submit, status));
-            }, true, 24);
-            UiKit.TextButton(root, registerMode ? "已有账号？去登录" : "还没有账号？去注册", fx, buttonY + 76f, fw, 28f, () => {
+            }, Theme.Yellow, Theme.YellowShade, Theme.AmberDeep, 28);
+
+            UiKit.TextButton(card.transform, registerMode ? "已有账号？去登录" : "还没有账号？去注册", fx, fy + 128f, fw, 30f, () => {
                 lastUsername = UiKit.InputText(user); registerMode = !registerMode; App.Instance.Show("Login");
-            }, 16, Theme.GoldLight);
-            UiKit.Label(root, "v" + Application.version, App.Left, H - 38f, 180f, 24f, 15, Theme.InkTertiary);
+            }, 18, Theme.Pink2);
+
+            UiKit.Label(root, "v" + Application.version, L + 4f, H - 40f, 180f, 26f, 15, Theme.InkSecondary, TextAnchor.MiddleLeft, true);
         }
 
         static IEnumerator Submit(bool isRegister, InputField user, InputField pass, InputField nick, Button submit, Text status) {

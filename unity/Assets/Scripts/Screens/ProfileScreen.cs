@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 namespace SweetOnline {
-    /// <summary> 我的：展示账号资料与战绩，可改昵称与头像编号（avatar_1..avatar_9）。 </summary>
+    /// <summary> 我的（蛋仔糖果风）：左白色资料卡（头像/昵称/战绩/退出登录），右白色编辑卡（改昵称与 9 选头像）。 </summary>
     public static class ProfileScreen {
         static bool registered;
 
@@ -17,45 +17,56 @@ namespace SweetOnline {
         static void Build(RectTransform root) {
             float W = App.W, L = App.Left, R = App.Right;
             UserData user = Store.User ?? new UserData { nickname = "玩家", username = "player", avatar = "avatar_1", level = 1 };
+
+            UiKit.CandyBackground(root, Theme.SkyTop, Theme.SkyBottom);
             UI.Header(root, "我的", user.coins.ToString(), () => App.Instance.Show("Lobby"));
 
-            // 左：资料卡
-            float lw = 520f, lx = L, ly = 96f;
-            UiKit.Panel(root, lx, ly, lw, 580f, Theme.WithAlpha(Theme.Panel, 0.95f), Theme.Line, 26, 2);
-            UiKit.Avatar(root, lx + (lw - 140f) / 2f, ly + 34f, 140f, user, Theme.Gold, 3);
-            UiKit.Label(root, Store.DisplayName, lx, ly + 192f, lw, 50f, 34, Theme.Ink, TextAnchor.MiddleCenter, true);
-            UiKit.Label(root, "@" + user.username, lx, ly + 242f, lw, 30f, 18, Theme.InkSecondary, TextAnchor.MiddleCenter);
-            UiKit.Label(root, "玩家编号 " + user.id, lx, ly + 272f, lw, 28f, 16, Theme.InkTertiary, TextAnchor.MiddleCenter);
-            UiKit.Label(root, "注册于 " + ShortDate(user.createdAt), lx, ly + 300f, lw, 28f, 16, Theme.InkTertiary, TextAnchor.MiddleCenter);
+            // ---------- 左：资料卡 ----------
+            float lw = 500f, lx = L, ly = 92f, lh = 600f;
+            var cardL = UiKit.Card(root, lx, ly, lw, lh, 30);
+            UiKit.Avatar(cardL.transform, (lw - 128f) / 2f, 30f, 128f, user, Theme.Pink, 4);
+            UiKit.Label(cardL.transform, Store.DisplayName, 16f, 172f, lw - 32f, 46f, 30, Theme.Ink, TextAnchor.MiddleCenter, true);
+            UiKit.Label(cardL.transform, "@" + user.username, 16f, 218f, lw - 32f, 26f, 18, Theme.InkSecondary, TextAnchor.MiddleCenter);
+            UiKit.Label(cardL.transform, "玩家编号 " + user.id + "  ·  注册于 " + ShortDate(user.createdAt), 16f, 246f, lw - 32f, 24f, 14, Theme.InkTertiary, TextAnchor.MiddleCenter);
 
-            float sy = ly + 352f, sw = (lw - 80f) / 3f;
-            Stat(root, lx + 20f, sy, sw, "等级", "Lv." + Mathf.Max(1, user.level));
-            Stat(root, lx + 40f + sw, sy, sw, "场次", user.matches.ToString());
-            Stat(root, lx + 60f + sw * 2f, sy, sw, "胜场", user.wins.ToString());
+            float sy = 292f, sw = (lw - 32f - 36f) / 4f, sgap = 12f;
+            Stat(cardL.transform, 16f, sy, sw, "等级", "Lv." + Mathf.Max(1, user.level));
+            Stat(cardL.transform, 16f + (sw + sgap), sy, sw, "场次", user.matches.ToString());
+            Stat(cardL.transform, 16f + (sw + sgap) * 2f, sy, sw, "胜场", user.wins.ToString());
+            Stat(cardL.transform, 16f + (sw + sgap) * 3f, sy, sw, "经验", user.exp.ToString());
 
-            // 右：编辑区
-            float rx = lx + lw + 28f, rw = W - R - rx;
-            UiKit.Panel(root, rx, 96f, rw, 580f, Theme.Panel, Theme.Line, 26, 2);
-            UiKit.Label(root, "修改资料", rx + 36f, 122f, rw - 72f, 44f, 28, Theme.GoldBright, TextAnchor.MiddleLeft, true);
+            // 退出登录（从大厅移到这里）
+            Button logout = UiKit.Button(cardL.transform, "退出登录", 40f, lh - 96f, lw - 80f, 58f, null, false, 22);
+            logout.onClick.AddListener(() => App.Instance.StartCoroutine(Logout(logout)));
 
-            UiKit.Label(root, "昵称（1-16 个字符）", rx + 36f, 186f, rw - 72f, 26f, 18, Theme.InkSecondary);
-            var nick = UiKit.Input(root, "输入新昵称", rx + 36f, 220f, rw - 72f, 60f, false, 16);
+            // ---------- 右：编辑区 ----------
+            float rx = lx + lw + 24f, rw = W - R - rx;
+            var cardR = UiKit.Card(root, rx, ly, rw, lh, 30);
+            UiKit.Label(cardR.transform, "修改资料", 36f, 24f, rw - 72f, 44f, 28, Theme.Pink2, TextAnchor.MiddleLeft, true);
+
+            UiKit.Label(cardR.transform, "昵称（1-16 个字符）", 36f, 84f, rw - 72f, 24f, 17, Theme.InkSecondary, TextAnchor.MiddleLeft, true);
+            var nick = UiKit.Input(cardR.transform, "输入新昵称", 36f, 114f, 520f, 58f, false, 16, 20);
             nick.text = user.nickname ?? "";
 
-            UiKit.Label(root, "头像", rx + 36f, 300f, rw - 72f, 26f, 18, Theme.InkSecondary);
+            UiKit.Label(cardR.transform, "头像", 36f, 192f, rw - 72f, 24f, 17, Theme.InkSecondary, TextAnchor.MiddleLeft, true);
             int current = ParseAvatar(user.avatar);
             int[] chosen = { current };
-            float cell = 78f, gap = 12f, ax = rx + 36f, ay = 334f;
-            var marks = new Image[9];
+            float cell = 60f, cgap = 10f, ax = 36f, ay = 224f;
+            var marks = new CanvasGroup[9];
             for (int i = 1; i <= 9; i++) {
                 int idx = i;
-                float x = ax + ((i - 1) % 9) * (cell + gap), y = ay;
-                // 选中环画在头像外圈（九宫格描边，透明填充）；透明按钮叠在最上层负责点击
-                var holder = UiKit.Node(root, "AvatarOption" + i, x, y, cell, cell);
-                var ring = UiKit.Panel(holder, 0f, 0f, cell, cell, Color.clear, Theme.GoldBright, (int)(cell / 2f), 3);
+                float x = ax + ((i - 1) % 9) * (cell + cgap);
+                var holder = UiKit.Node(cardR.transform, "AvatarOption" + i, x, ay, cell, cell);
+                var ring = UiKit.Panel(holder, 0f, 0f, cell, cell, Color.clear, Theme.Pink2, (int)(cell / 2f), 4);
                 ring.raycastTarget = false;
-                ring.gameObject.AddComponent<CanvasGroup>().alpha = (i == current) ? 1f : 0f;
-                marks[i - 1] = ring;
+                var cg = ring.gameObject.AddComponent<CanvasGroup>();
+                cg.alpha = (i == current) ? 1f : 0f;
+                marks[i - 1] = cg;
+                var tmp = new UserData { avatar = "avatar_" + i, nickname = Store.DisplayName };
+                var pic = UiKit.Avatar(holder, 4f, 4f, cell - 8f, tmp, Theme.Line, 2);
+                pic.raycastTarget = false;
+                foreach (Transform child in pic.transform) child.SetAsFirstSibling();
+                pic.transform.SetSiblingIndex(1);
                 var hit = UiKit.ImageStretch(holder, "Hit", new Color(0f, 0f, 0f, 0f));
                 hit.raycastTarget = true;
                 var uv = holder.gameObject.AddComponent<Button>();
@@ -64,29 +75,21 @@ namespace SweetOnline {
                 uv.navigation = new Navigation { mode = Navigation.Mode.None };
                 uv.onClick.AddListener(() => {
                     chosen[0] = idx;
-                    for (int k = 0; k < 9; k++) marks[k].GetComponent<CanvasGroup>().alpha = (k + 1 == idx) ? 1f : 0f;
+                    for (int k = 0; k < 9; k++) marks[k].alpha = (k + 1 == idx) ? 1f : 0f;
                 });
-                var tmp = new UserData { avatar = "avatar_" + i, nickname = Store.DisplayName };
-                var pic = UiKit.Avatar(holder, 5f, 5f, cell - 10f, tmp, Theme.Line, 2);
-                pic.raycastTarget = false;
-                // 文本先加再挪到最后，保证画在环下面
-                foreach (Transform child in pic.transform) child.SetAsFirstSibling();
-                pic.transform.SetSiblingIndex(1);
             }
 
-            var status = UiKit.Label(root, "", rx + 36f, 474f, rw - 72f, 30f, 18, Theme.GoldBright, TextAnchor.MiddleLeft);
+            var status = UiKit.Label(cardR.transform, "", 36f, 320f, rw - 72f, 28f, 17, Theme.Pink2, TextAnchor.MiddleLeft, true);
             Button save = null;
-            save = UiKit.Button(root, "保存资料", rx + 36f, 520f, rw - 72f, 64f, () => {
+            save = UiKit.CandyButton(cardR.transform, "保存资料", 36f, 372f, 420f, 66f, () => {
                 App.Instance.StartCoroutine(Save(nick, () => "avatar_" + chosen[0], save, status));
-            }, true, 24);
-
-            UiKit.Label(root, "头像按编号显示为昵称首字圆标，改昵称后首字同步变化。", rx + 36f, 606f, rw - 72f, 30f, 16, Theme.InkTertiary);
+            }, Theme.Yellow, Theme.YellowShade, Theme.AmberDeep, 26);
         }
 
-        static void Stat(RectTransform root, float x, float y, float w, string label, string value) {
-            UiKit.Panel(root, x, y, w, 100f, Theme.WithAlpha(Theme.PanelRaised, 0.9f), Theme.Line, 16, 1);
-            UiKit.Label(root, value, x, y + 10f, w, 46f, 30, Theme.GoldBright, TextAnchor.MiddleCenter, true);
-            UiKit.Label(root, label, x, y + 58f, w, 26f, 16, Theme.InkSecondary, TextAnchor.MiddleCenter);
+        static void Stat(Transform parent, float x, float y, float w, string label, string value) {
+            var p = UiKit.Panel(parent, x, y, w, 86f, Theme.Cream, Theme.Line, 18, 2);
+            UiKit.Label(p.transform, value, 0f, 8f, w, 38f, 24, Theme.Pink2, TextAnchor.MiddleCenter, true);
+            UiKit.Label(p.transform, label, 0f, 50f, w, 24f, 14, Theme.InkSecondary, TextAnchor.MiddleCenter, true);
         }
 
         static int ParseAvatar(string avatar) {
@@ -97,7 +100,6 @@ namespace SweetOnline {
 
         static string ShortDate(string iso) {
             if (string.IsNullOrEmpty(iso)) return "-";
-            // 服务端返回 ISO(UTC)：2026-12-24T01:00:00.000Z
             DateTime t;
             if (DateTime.TryParse(iso, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out t)) {
                 return t.ToLocalTime().ToString("yyyy-MM-dd");
@@ -133,6 +135,18 @@ namespace SweetOnline {
             } else {
                 status.text = "返回数据异常";
             }
+        }
+
+        static IEnumerator Logout(Button btn) {
+            var app = App.Instance;
+            if (btn != null) btn.interactable = false;
+            var label = btn != null ? btn.GetComponentInChildren<Text>() : null;
+            if (label != null) label.text = "正在退出…";
+            ApiResult result = null;
+            yield return Net.Post("/auth/logout", "{}", r => result = r);
+            if (app == null) yield break;
+            Store.ClearSession();
+            app.Show("Login");
         }
     }
 }
