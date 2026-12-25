@@ -8,6 +8,74 @@ using UnityEngine;
 
 public static class Build
 {
+    /// <summary>
+    /// 代码里动态创建的材质用 Shader.Find("Standard")，但场景没有引用它时 Unity 会把它从包里裁剪掉（iOS 运行时为 null）。
+    /// 这里把 Standard 加入 Always Included Shaders，并在 Resources/Materials 放一份基础材质确保着色器进包。
+    /// </summary>
+    static void EnsureIncludedShadersAndMaterials()
+    {
+        try
+        {
+            string[] shaderNames = { "Standard", "Sprites/Default", "UI/Default" };
+            var gs = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>("ProjectSettings/GraphicsSettings.asset");
+            if (gs != null)
+            {
+                var so = new SerializedObject(gs);
+                var arr = so.FindProperty("m_AlwaysIncludedShaders");
+                if (arr != null && arr.isArray)
+                {
+                    bool changed = false;
+                    for (int i = 0; i < shaderNames.Length; i++)
+                    {
+                        var sh = Shader.Find(shaderNames[i]);
+                        if (sh == null) continue;
+                        bool has = false;
+                        for (int k = 0; k < arr.arraySize; k++)
+                        {
+                            if (arr.GetArrayElementAtIndex(k).objectReferenceValue == sh) { has = true; break; }
+                        }
+                        if (!has)
+                        {
+                            arr.InsertArrayElementAtIndex(arr.arraySize);
+                            arr.GetArrayElementAtIndex(arr.arraySize - 1).objectReferenceValue = sh;
+                            changed = true;
+                        }
+                    }
+                    if (changed)
+                    {
+                        so.ApplyModifiedProperties();
+                        AssetDatabase.SaveAssets();
+                        Debug.Log("[Build] always-included shaders updated");
+                    }
+                }
+            }
+            var std = Shader.Find("Standard");
+            if (std != null)
+            {
+                Directory.CreateDirectory("Assets/Resources/Materials");
+                const string matPath = "Assets/Resources/Materials/BaseStd.mat";
+                if (!File.Exists(matPath))
+                {
+                    var mat = new Material(std);
+                    mat.name = "BaseStd";
+                    mat.color = Color.white;
+                    AssetDatabase.CreateAsset(mat, matPath);
+                    AssetDatabase.SaveAssets();
+                    AssetDatabase.Refresh();
+                    Debug.Log("[Build] created Resources/Materials/BaseStd.mat");
+                }
+            }
+            else
+            {
+                Debug.LogWarning("[Build] Standard shader not found while preparing runtime materials");
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[Build] EnsureIncludedShadersAndMaterials failed: " + e.Message);
+        }
+    }
+
     public static void BuildIOS()
     {
         try
@@ -52,6 +120,8 @@ public static class Build
             cam.nearClipPlane = 0.1f;
             cam.farClipPlane = 100f;
             camGo.AddComponent<AudioListener>();
+
+            EnsureIncludedShadersAndMaterials();
 
             var lightGo = new GameObject("Candy Key Light");
             lightGo.transform.rotation = Quaternion.Euler(35f, -25f, 0f);

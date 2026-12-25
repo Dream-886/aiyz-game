@@ -229,9 +229,7 @@ namespace SweetOnline {
             o.effectColor = outline;
             o.effectDistance = new Vector2(outlineWidth, -outlineWidth);
             o.useGraphicAlpha = true;
-            var sh = label.gameObject.AddComponent<Shadow>();
-            sh.effectColor = new Color(0.35f, 0.2f, 0.3f, 0.22f);
-            sh.effectDistance = new Vector2(0f, -outlineWidth - 2f);
+            // 不要叠加 Shadow：大字号中文上阴影会形成错位重影
             label.raycastTarget = false;
             return label;
         }

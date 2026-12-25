@@ -28,10 +28,8 @@ namespace SweetOnline {
             string key = ColorUtility.ToHtmlStringRGB(c) + "|" + smoothness;
             Material m;
             if (matCache.TryGetValue(key, out m) && m != null) return m;
-            m = new Material(Shader.Find("Standard"));
-            m.color = c;
-            m.SetFloat("_Glossiness", smoothness);
-            m.SetFloat("_Metallic", 0f);
+            m = SweetMat.New(c, smoothness, 0f);
+            if (m == null) return null;
             matCache[key] = m;
             return m;
         }
@@ -204,15 +202,17 @@ namespace SweetOnline {
             var parent = new GameObject("HideMarkers").transform;
             parent.SetParent(root, false);
             Material marker = Mat(new Color(1f, 0.95f, 0.6f), 0.1f);
-            marker.SetFloat("_Mode", 3f); // transparent
-            marker.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            marker.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            marker.SetInt("_ZWrite", 0);
-            marker.DisableKeyword("_ALPHATEST_ON");
-            marker.EnableKeyword("_ALPHABLEND_ON");
-            marker.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-            marker.renderQueue = 3000;
-            marker.color = new Color(1f, 0.95f, 0.6f, 0.35f);
+            if (marker != null && marker.HasProperty("_Mode")) {
+                marker.SetFloat("_Mode", 3f); // transparent
+                marker.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                marker.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                marker.SetInt("_ZWrite", 0);
+                marker.DisableKeyword("_ALPHATEST_ON");
+                marker.EnableKeyword("_ALPHABLEND_ON");
+                marker.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+                marker.renderQueue = 3000;
+                marker.color = new Color(1f, 0.95f, 0.6f, 0.35f);
+            }
             foreach (var s in map.hideSpots) {
                 // 藏身点：道具脚下一圈半透明光环（不可碰撞）
                 var ring = Prim(PrimitiveType.Cylinder, "HideSpot_" + s.propIdx, parent, new Vector3(s.x, 0.04f, s.z), new Vector3(1.7f, 0.01f, 1.7f), marker);

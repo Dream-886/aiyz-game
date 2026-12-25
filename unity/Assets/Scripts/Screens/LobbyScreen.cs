@@ -70,20 +70,27 @@ namespace SweetOnline {
             float heroY = 112f, heroH = 424f;
             var hero = UiKit.Card(root, midX, heroY, midW, heroH, 34);
 
+            float eggZone = 340f;
+            float textW = Mathf.Max(280f, midW - eggZone - 40f);
             UiKit.Label(hero.transform, "本周主推玩法", 40f, 30f, 300f, 28f, 18, Theme.Pink2, TextAnchor.MiddleLeft, true);
             UiKit.Sticker(hero.transform, "躲猫猫 大作战", 32f, 60f, 620f, 104f, 62, Theme.Pink2, Color.white, 5, TextAnchor.MiddleLeft);
             UiKit.Label(hero.transform, "藏起来，观察，抓住你的朋友。", 42f, 162f, 560f, 34f, 22, Theme.Ink, TextAnchor.MiddleLeft, true);
 
-            Stat(hero.transform, 40f, 216f, 148f, 88f, "人数", 8, Theme.Pink2);
-            Stat(hero.transform, 202f, 216f, 148f, 88f, "躲藏", 20, Theme.Blue);
-            Stat(hero.transform, 364f, 216f, 148f, 88f, "抓捕", 90, Theme.Orange);
+            float statW = Mathf.Clamp((midW - 40f - eggZone - 28f) / 3f, 96f, 148f);
+            float statX = 40f;
+            Stat(hero.transform, statX, 216f, statW, 88f, "人数", 8, Theme.Pink2);
+            statX += statW + 14f;
+            Stat(hero.transform, statX, 216f, statW, 88f, "躲藏", 20, Theme.Blue);
+            statX += statW + 14f;
+            Stat(hero.transform, statX, 216f, statW, 88f, "抓捕", 90, Theme.Orange);
 
-            // 蛋仔舞台（主推卡右侧）
-            UiKit.Circle(hero.transform, midW - 356f, 42f, 320f, Theme.WithAlpha(Theme.Pink, 0.14f), Color.clear, 0);
-            UiKit.Circle(hero.transform, midW - 336f, 62f, 280f, Color.white, Color.white, 3);
-            UiKit.EggMascot(hero.transform, midW - 322f, 74f, 250f, 276f, Theme.Yellow, true);
-            UiKit.EggMascot(hero.transform, midW - 386f, 226f, 104f, 122f, Theme.Pink, false);
-            UiKit.EggMascot(hero.transform, midW - 142f, 214f, 104f, 122f, Theme.Blue, false);
+            // 蛋仔舞台（主推卡右侧，贴着卡片右边摆，窄屏也不压住数据卡）
+            float ex = midW - 320f;
+            UiKit.Circle(hero.transform, ex, 38f, 300f, Theme.WithAlpha(Theme.Pink, 0.14f), Color.clear, 0);
+            UiKit.Circle(hero.transform, ex + 18f, 58f, 264f, Color.white, Color.white, 3);
+            UiKit.EggMascot(hero.transform, ex + 24f, 70f, 228f, 252f, Theme.Yellow, true);
+            UiKit.EggMascot(hero.transform, ex + 4f, 246f, 96f, 112f, Theme.Pink, false);
+            UiKit.EggMascot(hero.transform, ex + 198f, 236f, 92f, 108f, Theme.Blue, false);
 
             // 公告条
             string notice = cfg != null && !string.IsNullOrEmpty(cfg.notice) ? cfg.notice : "欢迎来到甜蜜联机！";
@@ -101,7 +108,6 @@ namespace SweetOnline {
             float by = 566f;
             UiKit.CandyButton(root, "开始游戏", bx, by, bw, bh, () => App.Instance.Show("Character"), Theme.Yellow, Theme.YellowShade, Theme.AmberDeep, 42);
             UiKit.Label(root, "2-8 人 · 实时匹配", bx - 250f, by + 36f, 230f, 30f, 20, Theme.InkSecondary, TextAnchor.MiddleRight, true);
-            UiKit.Label(root, "当前角色会随你在「角色选择」里更换", bx - 520f, by + 38f, 400f, 26f, 15, Theme.InkTertiary, TextAnchor.MiddleRight);
 
             UiKit.Label(root, "v" + Application.version, L, H - App.Bottom - 20f, 180f, 24f, 15, Theme.InkSecondary, TextAnchor.MiddleLeft, true);
 
@@ -116,13 +122,11 @@ namespace SweetOnline {
         }
 
         static void RoundEntry(RectTransform root, float x, float y, string glyph, string label, Color fill, Color ink, Action click) {
+            UiKit.Circle(root, x + 4f, y + 8f, 92f, new Color(0.45f, 0.3f, 0.4f, 0.15f), Color.clear, 0);
             var circle = UiKit.Circle(root, x, y, 92f, fill, Color.white, 4);
-            var shadow = UiKit.Circle(root, x + 4f, y + 8f, 84f, new Color(0.45f, 0.3f, 0.4f, 0.15f), Color.clear, 0);
-            shadow.transform.SetAsFirstSibling();
-            UiKit.LabelStretch(circle.transform, glyph, 36, ink, TextAnchor.MiddleCenter, true);
-            var text = UiKit.LabelStretch(circle.transform, label, 16, ink, TextAnchor.LowerCenter, true);
-            text.rectTransform.offsetMin = new Vector2(0f, 10f);
-            text.rectTransform.offsetMax = new Vector2(0f, -52f);
+            // 大字在上、小标签在下，分开排避免重叠
+            UiKit.Label(circle.transform, glyph, 0f, 8f, 92f, 44f, 34, ink, TextAnchor.MiddleCenter, true);
+            UiKit.Label(circle.transform, label, 0f, 52f, 92f, 28f, 15, ink, TextAnchor.MiddleCenter, true);
             MakeClickable(circle, click);
         }
 

@@ -55,15 +55,16 @@ namespace SweetOnline {
                 phaseText = UiKit.LabelStretch(phasePill.transform, "匹配中", 17, Theme.Ink, TextAnchor.MiddleCenter, true);
                 var idPill = UiKit.Panel(root, App.W - App.Right - 300f, App.Top + 2f, 300f, 40f, Theme.WithAlpha(Color.white, 0.92f), Color.white, 20, 2);
                 identityText = UiKit.LabelStretch(idPill.transform, "身份：等待分配", 16, Theme.Ink, TextAnchor.MiddleCenter, true);
-                var hintPill = UiKit.Panel(root, App.Left, App.H - 66f, 460f, 38f, Theme.WithAlpha(Color.white, 0.88f), Color.white, 19, 2);
+                var hintPill = UiKit.Panel(root, (App.W - 460f) * 0.5f, App.H - 58f, 460f, 38f, Theme.WithAlpha(Color.white, 0.88f), Color.white, 19, 2);
                 hintText = UiKit.LabelStretch(hintPill.transform, "靠近道具后可以藏身", 15, Theme.InkSecondary, TextAnchor.MiddleCenter, true);
                 actionText = UiKit.Button(root, "藏身", App.W - App.Right - 190f, App.H - 120f, 190f, 72f, DoAction, true, 26).GetComponentInChildren<Text>();
-                UiKit.Button(root, "返回大厅", App.Left, App.H - 120f, 160f, 56f, LeaveGame, false, 18);
-                var joyGo = new GameObject("VirtualJoystick", typeof(RectTransform));
-                joyGo.transform.SetParent(root, false);
-                var image = joyGo.AddComponent<Image>(); image.color = new Color(1f, 1f, 1f, .35f); image.raycastTarget = true;
-                var rt = joyGo.GetComponent<RectTransform>(); rt.anchorMin = new Vector2(0f, 0f); rt.anchorMax = new Vector2(0f, 0f); rt.pivot = new Vector2(0f, 0f); rt.anchoredPosition = new Vector2(App.Left + 10f, 70f); rt.sizeDelta = new Vector2(150f, 150f);
-                joystick = joyGo.AddComponent<Joystick>();
+                // 返回大厅放左上标题下方，左下整块留给虚拟摇杆
+                UiKit.Button(root, "返回大厅", App.Left, App.Top + 46f, 132f, 40f, LeaveGame, false, 16);
+                float jd = 168f;
+                var joyCircle = UiKit.Circle(root, App.Left + 10f, App.H - 56f - jd, jd, new Color(1f, 1f, 1f, 0.42f), Color.white, 3);
+                joyCircle.raycastTarget = true;
+                UiKit.Circle(joyCircle.transform, jd * 0.5f - 30f, jd * 0.5f - 30f, 60f, Theme.WithAlpha(Theme.Yellow, 0.9f), Color.white, 3);
+                joystick = joyCircle.gameObject.AddComponent<Joystick>();
             }
 
             void BuildWorld() {
@@ -231,7 +232,13 @@ namespace SweetOnline {
             public void OnPointerDown(PointerEventData data) { UpdateValue(data); }
             public void OnDrag(PointerEventData data) { UpdateValue(data); }
             public void OnPointerUp(PointerEventData data) { Value = Vector2.zero; }
-            void UpdateValue(PointerEventData data) { Vector2 local; if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, data.position, data.pressEventCamera, out local)) return; Value = Vector2.ClampMagnitude(local / (rect.sizeDelta.x * .5f), 1f); }
+            void UpdateValue(PointerEventData data) {
+                Vector2 local;
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, data.position, data.pressEventCamera, out local)) return;
+                Vector2 center = rect.rect.center; // pivot 为左上角时，中心不在 (0,0)
+                Vector2 delta = local - center;
+                Value = Vector2.ClampMagnitude(delta / (rect.rect.width * .5f), 1f);
+            }
         }
     }
 }

@@ -33,9 +33,9 @@ namespace SweetOnline {
             ResetCamera();
             stage = WorldStage.Ensure();
             stage.gameObject.SetActive(true);
-            stage.transform.position = new Vector3(1.85f, 1.35f, -3.1f);
+            stage.transform.position = new Vector3(1.8f, 1.32f, -3.1f);
             stage.transform.rotation = Quaternion.identity;
-            stage.transform.localScale = Vector3.one * 1.18f;
+            stage.transform.localScale = Vector3.one * 1.12f;
             int current = Mathf.Clamp(PlayerPrefs.GetInt("sweet_egg_color", 0), 0, Swatches.Length - 1);
             stage.SelectColor(current);
 
@@ -107,8 +107,8 @@ namespace SweetOnline {
             UiKit.Label(root, "选好蛋仔后进入模式选择", bx, by - 38f, bw, 30f, 17, Theme.Ink, TextAnchor.MiddleCenter, true);
             UiKit.CandyButton(root, "开始匹配", bx, by, bw, bh, () => App.Instance.Show("Mode"), Theme.Yellow, Theme.YellowShade, Theme.AmberDeep, 36);
 
-            // 舞台下方小标签
-            var tip = UiKit.Panel(root, w - right - 330f, 612f, 300f, 40f, Theme.WithAlpha(Color.white, 0.9f), Color.white, 20, 2);
+            // 右上角小标签（原来放在右下会压住「开始匹配」按钮）
+            var tip = UiKit.Panel(root, w - right - 280f, App.Top + 2f, 280f, 42f, Theme.WithAlpha(Color.white, 0.92f), Color.white, 21, 2);
             tipText = UiKit.LabelStretch(tip.transform, "3D 角色预览 · " + Names[current], 16, Theme.InkSecondary, TextAnchor.MiddleCenter, true);
         }
     }

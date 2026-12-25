@@ -66,6 +66,10 @@ namespace SweetOnline {
             ModeScreen.Register();
             CharacterScreen.Register();
             GameScreen.Register();
+            GunScreen.Register();
+            ParkourScreen.Register();
+            StageScreen.Register();
+            MazeScreen.Register();
             Show("Intro");
         }
 

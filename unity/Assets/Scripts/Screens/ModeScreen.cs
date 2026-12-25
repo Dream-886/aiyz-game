@@ -12,7 +12,7 @@ namespace SweetOnline {
 
         static readonly string[] Ids = { "hide", "gun", "parkour", "stage", "maze" };
         static readonly string[] Names = { "躲猫猫", "枪战", "酷跑", "闯关", "迷宫解密" };
-        static readonly string[] Tags = { "开发中", "敬请期待", "敬请期待", "敬请期待", "敬请期待" };
+        static readonly string[] Tags = { "可玩", "可玩", "可玩", "可玩", "可玩" };
         static readonly string[] Descs = {
             "变身为木桶、灌木、木箱藏进仓库，别被抓住",
             "团队对抗，先拿下一局胜利",
@@ -21,7 +21,8 @@ namespace SweetOnline {
             "进入迷宫，解开机关找到出口",
         };
         static readonly string[] Art = { "躲", "枪", "跑", "闯", "迷" };
-        static readonly string[] Players = { "2-8 人", "2-8 人", "1-4 人", "1-4 人", "1-4 人" };
+        static readonly string[] Players = { "2-8 人", "单人", "单人", "单人", "单人" };
+        static readonly string[] ModeNotes = { "3D 联机", "3D 玩法", "3D 玩法", "3D 玩法", "3D 玩法" };
         static readonly Color[] ArtFills = { Theme.Yellow, Theme.Hex("ff9a6b"), Theme.Purple, Theme.Blue, Theme.Mint };
         static readonly Color[] ArtInks = { Theme.AmberDeep, Color.white, Color.white, Color.white, Color.white };
 
@@ -29,6 +30,17 @@ namespace SweetOnline {
             if (registered) return;
             registered = true;
             App.Screens["Mode"] = Build;
+        }
+
+        static string ScreenName(string id) {
+            switch (id) {
+                case "hide": return "Game";
+                case "gun": return "Gun";
+                case "parkour": return "Parkour";
+                case "stage": return "Stage";
+                case "maze": return "Maze";
+                default: return "Game";
+            }
         }
 
         static bool IsOpen(ModeData[] modes, string id) {
@@ -69,8 +81,9 @@ namespace SweetOnline {
             var openFlags = new bool[Ids.Length];
             var buildingFlags = new bool[Ids.Length];
             for (int i = 0; i < Ids.Length; i++) {
-                openFlags[i] = IsOpen(modes, Ids[i]);
-                buildingFlags[i] = Ids[i] == "hide" && !openFlags[i];
+                // 五个模式全部可进：躲猫猫按服务端开关（默认启用）走联机，其余 4 个是本地 3D 玩法
+                openFlags[i] = i == 0 ? IsOpen(modes, "hide") : true;
+                buildingFlags[i] = false;
             }
 
             Action refresh = null;
@@ -83,16 +96,15 @@ namespace SweetOnline {
                     cards[i].type = UnityEngine.UI.Image.Type.Sliced;
                 }
                 bool open = openFlags[selected];
-                bool building = buildingFlags[selected];
                 infoTitle.text = "当前模式 · " + Names[selected];
-                infoDesc.text = (open ? "可玩" : (building ? "开发中" : "敬请期待")) + " · " + Descs[selected];
+                infoDesc.text = (open ? "可玩" : "准备中") + " · " + Descs[selected];
             };
 
             for (int i = 0; i < Ids.Length; i++) {
                 string id = Ids[i];
                 bool open = openFlags[i];
                 bool building = buildingFlags[i];
-                bool hot = open || building;
+                bool hot = true;
                 int idx = i;
 
                 float x = cx0 + i * (cw + gap);
@@ -109,14 +121,13 @@ namespace SweetOnline {
                 btn.onClick.AddListener(() => {
                     selected = idx;
                     refresh();
-                    if (idx != 0) App.Instance.Toast(Names[idx] + " · 敬请期待");
                 });
                 hit.transform.SetAsLastSibling();
 
                 // 右上角状态标签
-                string tagText = open ? "可玩" : Tags[i];
-                Color tagFill = (open || building) ? Theme.Pink2 : Theme.Cream;
-                Color tagInk = (open || building) ? Color.white : Theme.InkTertiary;
+                string tagText = open ? "可玩" : "准备中";
+                Color tagFill = open ? Theme.Pink2 : Theme.Cream;
+                Color tagInk = open ? Color.white : Theme.InkTertiary;
                 var tagPill = UiKit.Panel(card.transform, cw - 102f, 14f, 88f, 28f, tagFill, Color.white, 14, 2);
                 UiKit.LabelStretch(tagPill.transform, tagText, 14, tagInk, TextAnchor.MiddleCenter, true);
 
@@ -128,16 +139,13 @@ namespace SweetOnline {
                 // 名称 + 描述 + 人数 + 底部提示
                 UiKit.Label(card.transform, Names[i], 16f, 186f, cw - 32f, 40f, 26, hot ? Theme.Ink : Theme.InkSecondary, TextAnchor.MiddleCenter, true);
                 UiKit.Label(card.transform, Descs[i], 18f, 232f, cw - 36f, 52f, 14, Theme.InkSecondary, TextAnchor.UpperCenter);
-                UiKit.Label(card.transform, Players[i] + " · " + (open ? "3D 实时" : (building ? "即将上线" : "未开放")), 16f, 300f, cw - 32f, 24f, 14,
-                    hot ? Theme.Pink2 : Theme.InkTertiary, TextAnchor.MiddleCenter, true);
-                UiKit.Label(card.transform, hot ? "点击选择" : "敬请期待", 16f, 352f, cw - 32f, 24f, 14,
-                    hot ? Theme.Ink : Theme.InkTertiary, TextAnchor.MiddleCenter, true);
+                UiKit.Label(card.transform, Players[i] + " · " + ModeNotes[i], 16f, 300f, cw - 32f, 24f, 14, Theme.Pink2, TextAnchor.MiddleCenter, true);
+                UiKit.Label(card.transform, "点击选择", 16f, 352f, cw - 32f, 24f, 14, Theme.Ink, TextAnchor.MiddleCenter, true);
             }
             refresh();
 
             Button start = UiKit.CandyButton(root, "开始游戏", bx + barW + stGap, by, startW, bh, () => {
-                if (selected == 0) App.Instance.Show("Game");
-                else App.Instance.Toast(Names[selected] + " · 敬请期待");
+                App.Instance.Show(ScreenName(Ids[selected]));
             }, Theme.Yellow, Theme.YellowShade, Theme.AmberDeep, 32);
         }
     }
