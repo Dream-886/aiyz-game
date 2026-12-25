@@ -308,9 +308,9 @@ namespace SweetOnline {
             void ShowResult() {
                 // 白色圆角结算面板（盖在最上层）
                 UiKit.Panel(ui, (App.W - 520f) / 2f, 200f, 520f, 300f, Color.white, Theme.Pink, 26, 3);
-                UiKit.Label(ui, "酷跑结算", (App.W - 460f) / 2f, 250f, 460f, 46f, 30f, Theme.Ink, TextAnchor.MiddleCenter, true);
-                UiKit.Label(ui, "距离：" + Mathf.FloorToInt(distance) + "m", (App.W - 460f) / 2f, 310f, 460f, 34f, 22f, Theme.Pink2, TextAnchor.MiddleCenter, true);
-                UiKit.Label(ui, "金币：+" + Mathf.FloorToInt(coins), (App.W - 460f) / 2f, 350f, 460f, 34f, 22f, Theme.Orange, TextAnchor.MiddleCenter, true);
+                UiKit.Label(ui, "酷跑结算", (App.W - 460f) / 2f, 250f, 460f, 46f, 30, Theme.Ink, TextAnchor.MiddleCenter, true);
+                UiKit.Label(ui, "距离：" + Mathf.FloorToInt(distance) + "m", (App.W - 460f) / 2f, 310f, 460f, 34f, 22, Theme.Pink2, TextAnchor.MiddleCenter, true);
+                UiKit.Label(ui, "金币：+" + Mathf.FloorToInt(coins), (App.W - 460f) / 2f, 350f, 460f, 34f, 22, Theme.Orange, TextAnchor.MiddleCenter, true);
                 UiKit.Button(ui, "再来一局", (App.W - 420f) / 2f, 400f, 190f, 58f, () => App.Instance.Show("Parkour"), true, 20);
                 UiKit.Button(ui, "返回模式", (App.W - 420f) / 2f + 210f, 400f, 190f, 58f, () => GunScreen.Exit(cam), false, 20);
             }
