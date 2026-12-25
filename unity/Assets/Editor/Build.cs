@@ -12,6 +12,21 @@ public static class Build
     /// 代码里动态创建的材质用 Shader.Find("Standard")，但场景没有引用它时 Unity 会把它从包里裁剪掉（iOS 运行时为 null）。
     /// 这里把 Standard 加入 Always Included Shaders，并在 Resources/Materials 放一份基础材质确保着色器进包。
     /// </summary>
+    static void ValidateResources()
+    {
+        string modelsPath = Path.Combine(Application.dataPath, "Resources", "Models");
+        string texturesPath = Path.Combine(Application.dataPath, "Resources", "Textures");
+        int fbxCount = Directory.Exists(modelsPath) ? Directory.GetFiles(modelsPath, "*.fbx", SearchOption.AllDirectories).Length : 0;
+        int colormapCount = 0;
+        if (Directory.Exists(texturesPath))
+        {
+            foreach (string file in Directory.GetFiles(texturesPath, "colormap_*.png", SearchOption.TopDirectoryOnly)) colormapCount++;
+        }
+        Debug.Log("[Build] Resources models FBX=" + fbxCount + " colormaps=" + colormapCount + " (Resources 自动打入 Player 包)");
+        if (fbxCount == 0) Debug.LogWarning("[Build] Resources/Models 下未找到 FBX 模型");
+        if (colormapCount == 0) Debug.LogWarning("[Build] Resources/Textures 下未找到 colormap_*.png 调色板");
+    }
+
     static void EnsureIncludedShadersAndMaterials()
     {
         try
@@ -121,6 +136,7 @@ public static class Build
             cam.farClipPlane = 100f;
             camGo.AddComponent<AudioListener>();
 
+            ValidateResources();
             EnsureIncludedShadersAndMaterials();
 
             var lightGo = new GameObject("Candy Key Light");

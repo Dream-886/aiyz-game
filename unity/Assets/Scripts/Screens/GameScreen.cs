@@ -38,15 +38,32 @@ namespace SweetOnline {
 
             public void Build(RectTransform root) {
                 uiRoot = root;
-                map = MapCatalog.CandyWarehouse();
+                try { map = MapCatalog.CandyWarehouse(); } catch (Exception e) { Debug.LogException(e); }
                 WorldStage stage = WorldStage.Ensure();
                 if (stage != null) stage.gameObject.SetActive(false);
-                BuildHud(root);
-                BuildWorld();
-                BuildMatchPanel(root);
+                try { BuildHud(root); } catch (Exception e) { Debug.LogException(e); }
+                try { BuildWorld(); } catch (Exception e) { Debug.LogException(e); }
+                try { BuildMatchPanel(root); } catch (Exception e) { Debug.LogException(e); }
                 cam = Camera.main;
-                if (cam != null) cam.fieldOfView = 52f;
-                StartOnline();
+                if (cam != null) { cam.fieldOfView = 52f; cam.transform.position = new Vector3(0f, 7.5f, -11f); cam.transform.rotation = Quaternion.LookRotation(new Vector3(0f, 1f, 0f) - new Vector3(0f, 7.5f, -11f)); }
+                try { StartOnline(); } catch (Exception e) { Debug.LogException(e); ShowMessage("联机暂不可用，可点「单人练习」"); }
+            }
+
+            void OnDestroy() {
+                if (ws != null) {
+                    try { if (ws.IsOpen) ws.Send("{\"t\":\"queue.leave\"}"); } catch (Exception) { }
+                    try { ws.Dispose(); } catch (Exception) { }
+                    ws = null;
+                }
+                if (mapObject != null) { Destroy(mapObject); mapObject = null; }
+                localPlayer = null;
+                remotePlayers.Clear();
+                if (WorldStage.Instance != null) WorldStage.Instance.gameObject.SetActive(true);
+                if (cam != null) {
+                    cam.transform.position = new Vector3(0f, 1.2f, -10f);
+                    cam.transform.rotation = Quaternion.identity;
+                    cam.fieldOfView = 40f;
+                }
             }
 
             void BuildHud(RectTransform root) {
@@ -68,19 +85,34 @@ namespace SweetOnline {
             }
 
             void BuildWorld() {
-                mapObject = MapBuilder.Build(map);
-                localPlayer = CreatePlayer("LocalPlayer", new Vector3(map.seekerSpawn.x, .75f, map.seekerSpawn.y), PlayerColor());
+                if (map == null) map = MapCatalog.CandyWarehouse();
+                try { mapObject = MapBuilder.Build(map); }
+                catch (Exception e) {
+                    Debug.LogException(e);
+                    mapObject = new GameObject("Map_Fallback");
+                }
+                Vector2 spawn = map == null ? Vector2.zero : map.seekerSpawn;
+                localPlayer = CreatePlayer("LocalPlayer", new Vector3(spawn.x, .75f, spawn.y), PlayerColor());
             }
 
             Transform CreatePlayer(string name, Vector3 position, Color color) {
                 var stage = WorldStage.Ensure();
-                GameObject go;
+                GameObject go = null;
                 if (stage != null && stage.CharacterRoot != null) go = Instantiate(stage.CharacterRoot.gameObject);
-                else { go = GameObject.CreatePrimitive(PrimitiveType.Sphere); go.transform.localScale = new Vector3(.8f, 1.1f, .8f); }
+                if (go == null) { go = GameObject.CreatePrimitive(PrimitiveType.Sphere); go.transform.localScale = new Vector3(.8f, 1.1f, .8f); }
                 go.name = name; go.transform.position = position; go.SetActive(true);
-                // 只给蛋形身体换色，眼睛/腮红/蝴蝶结保持原色
+                // 只给蛋形身体换色，眼睛/腮红/蝴蝶结保持原色；拿走自己的材质实例，避免影响原舞台
                 var body = go.transform.Find("EggBody");
-                if (body != null) { var bodyRenderer = body.GetComponent<Renderer>(); if (bodyRenderer != null) bodyRenderer.material.color = color; }
+                if (body != null) {
+                    var bodyRenderer = body.GetComponent<Renderer>();
+                    if (bodyRenderer != null) {
+                        var mat = SweetMat.New(color, .55f);
+                        if (mat != null) bodyRenderer.material = mat;
+                        else if (bodyRenderer.sharedMaterial != null) bodyRenderer.material.color = color;
+                    }
+                }
+                // 挂到地图根下，离开或异常时一起销毁，不残留在场景里
+                if (mapObject != null) go.transform.SetParent(mapObject.transform, true);
                 return go.transform;
             }
 
@@ -168,8 +200,8 @@ namespace SweetOnline {
                         return;
                     }
                     if (envelope.t == "event") { var evt = JsonUtility.FromJson<EventMessage>(json); ShowMessage(EventText(evt)); return; }
-                    if (envelope.t == "result") { var result = JsonUtility.FromJson<ResultMessage>(json); Finish(result.winner, result.winner == "hiders" ? "躲藏者胜利" : "抓捕者胜利"); return; }
-                    if (envelope.t == "error" || envelope.t == "action.result") { var error = JsonUtility.FromJson<ErrorMessage>(json); if (!error.ok || envelope.t == "error") ShowMessage(error.message); }
+                    if (envelope.t == "result") { var result = JsonUtility.FromJson<ResultMessage>(json); if (result != null) Finish(result.winner, result.winner == "hiders" ? "躲藏者胜利" : "抓捕者胜利"); return; }
+                    if (envelope.t == "error" || envelope.t == "action.result") { var error = JsonUtility.FromJson<ErrorMessage>(json); if (error != null) ShowMessage(string.IsNullOrEmpty(error.message) ? "服务器返回了错误" : error.message); }
                 } catch (Exception e) { Debug.LogWarning("hide ws message ignored: " + e.Message); }
             }
 
@@ -212,7 +244,7 @@ namespace SweetOnline {
             string EventText(EventMessage evt) { if (evt == null) return ""; if (evt.kind == "morph") return "玩家藏身了"; if (evt.kind == "unmorph") return "玩家现身了"; if (evt.kind == "scan") return "扫描完成"; if (evt.kind == "catch") return "有玩家被抓住了"; if (evt.kind == "phase") return evt.phase == "seek" ? "抓捕阶段开始" : "躲藏阶段开始"; if (evt.kind == "end") return "对局结束"; return "对局事件"; }
 
             void Finish(string winner, string title) { ended = true; if (resultPanel != null) Destroy(resultPanel); resultPanel = UiKit.Panel(uiRoot, (App.W - 500f) * .5f, 220f, 500f, 250f, new Color(1f,1f,1f,.96f), new Color(1f,.72f,.3f), 24, 2).gameObject; UiKit.Label(resultPanel.transform as RectTransform, title, 24f, 25f, 452f, 50f, 30, new Color(.30f,.22f,.35f), TextAnchor.MiddleCenter, true); UiKit.Label(resultPanel.transform as RectTransform, "奖励金币与对局记录会在结算后同步", 24f, 88f, 452f, 30f, 15, new Color(.48f,.40f,.54f), TextAnchor.MiddleCenter); UiKit.Button(resultPanel.transform as RectTransform, "返回大厅", 125f, 150f, 250f, 58f, LeaveGame, true, 19); }
-            void LeaveGame() { if (ws != null) { if (ws.IsOpen) ws.Send("{\"t\":\"queue.leave\"}"); ws.Dispose(); ws = null; } if (mapObject != null) Destroy(mapObject); if (WorldStage.Instance != null) WorldStage.Instance.gameObject.SetActive(true); if (cam != null) { cam.transform.position = new Vector3(0f, 1.2f, -10f); cam.transform.rotation = Quaternion.identity; cam.fieldOfView = 40f; } App.Instance.Show("Lobby"); }
+            void LeaveGame() { App.Instance.Show("Lobby"); }
             static Color PlayerColor() { Color[] colors = { new Color(1f,.55f,.68f), new Color(1f,.78f,.28f), new Color(.42f,.75f,1f), new Color(.55f,.9f,.7f) }; return colors[Mathf.Clamp(PlayerPrefs.GetInt("sweet_egg_color", 0), 0, colors.Length - 1)]; }
             static void AddBox(string name, Vector3 pos, Vector3 scale, Color color) { var box = GameObject.CreatePrimitive(PrimitiveType.Cube); box.name = name; box.transform.position = pos; box.transform.localScale = scale; box.GetComponent<Renderer>().material.color = color; }
         }

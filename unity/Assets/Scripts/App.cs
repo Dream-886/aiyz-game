@@ -104,9 +104,16 @@ namespace SweetOnline {
         }
 
         void ShowErrorPage(RectTransform root, string name, Exception e) {
+            Debug.LogException(e);
             UiKit.Label(root, "页面出了点问题：" + name, Left, 280, W - Left - Right, 40, 28, Theme.GoldBright, TextAnchor.MiddleCenter, true);
-            UiKit.Label(root, e.Message, Left, 330, W - Left - Right, 80, 18, Theme.InkSecondary, TextAnchor.MiddleCenter);
-            UiKit.Button(root, "回到大厅", (W - 260) / 2f, 440, 260, 64, () => Show(Store.IsAuthenticated ? "Lobby" : "Login"));
+            UiKit.Label(root, e.Message, Left, 330, W - Left - Right, 40, 18, Theme.InkSecondary, TextAnchor.MiddleCenter);
+            // 把堆栈前几行也显示出来，真机日志拿不到时能直接定位
+            string trace = (e.StackTrace ?? "").Replace("\r", "");
+            string[] lines = trace.Split('\n');
+            string show = "";
+            for (int i = 0; i < lines.Length && i < 3; i++) show += lines[i].Trim() + "\n";
+            UiKit.Label(root, show, Left, 372, W - Left - Right, 60, 13, Theme.InkSecondary, TextAnchor.UpperCenter);
+            UiKit.Button(root, "回到大厅", (W - 260) / 2f, 470, 260, 64, () => Show(Store.IsAuthenticated ? "Lobby" : "Login"));
         }
 
         // ---------- 启动时拉取配置 /config（公告与模式启用状态） ----------
