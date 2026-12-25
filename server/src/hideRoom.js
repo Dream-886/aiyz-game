@@ -34,6 +34,9 @@ export class HideRoom {
     this.disconnectTimers = new Map();
     this.startedAt = null;
     this.tickCount = 0;
+    for (const { ws, user } of entries) {
+      this.players.set(user.id, { user: { id: user.id, nickname: user.nickname, avatar: user.avatar }, ws, ready: false, connected: true });
+    }
   }
 
   start() {
